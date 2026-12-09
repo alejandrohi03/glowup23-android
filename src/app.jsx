@@ -8,10 +8,10 @@ function useLS(k,d){
   return [v,setV];
 }
 const DAYS=[
- {n:"Día 1 · Torso A",ex:[["Press banca con mancuernas","3×8-10",16,"Escápulas atrás y abajo, codos a 45°, baja controlado 2s."],["Remo con mancuerna","3×10",16,"Espalda recta, tira con el codo hacia la cadera."],["Press militar sentado","3×10",12,"Core apretado, no arquees la zona lumbar."],["Jalón al pecho","3×10-12",40,"Lleva la barra a la clavícula, saca pecho."],["Curl de bíceps","2×12",8,"Codos pegados al cuerpo, sin balanceo."],["Extensión tríceps en polea","2×12",20,"Codos fijos, extiende por completo."]]},
- {n:"Día 2 · Pierna A",ex:[["Sentadilla goblet","3×10",16,"Talones firmes, rodillas siguen la punta del pie, pecho alto."],["Peso muerto rumano","3×10",30,"Cadera atrás, espalda neutra, barra cerca de las piernas."],["Prensa de piernas","3×12",80,"No bloquees rodillas, rango cómodo y controlado."],["Curl femoral","2×12",25,"Pausa 1s arriba, baja lento."],["Elevación de gemelos","3×15",30,"Sube explosivo, estira abajo."],["Plancha (segundos)","3×30",0,"Cuerpo en línea, glúteo y abdomen apretados."]]},
- {n:"Día 3 · Torso B",ex:[["Press inclinado mancuernas","3×10",14,"Banco a 30°, mismo control que el press plano."],["Remo en polea baja","3×10",35,"Pecho arriba, junta escápulas al final."],["Elevaciones laterales","3×12-15",5,"Sube hasta la altura del hombro, codo ligeramente flexionado."],["Dominadas asistidas / jalón","3×8",35,"Agarre algo más ancho que hombros."],["Face pull","2×15",15,"Tira hacia la frente, codos altos."],["Curl martillo","2×12",8,"Palmas enfrentadas, sin impulso."]]},
- {n:"Día 4 · Pierna B",ex:[["Prensa de piernas (pies altos)","3×12",80,"Más trabajo de glúteo y femoral."],["Hip thrust","3×10",40,"Barbilla al pecho, pausa 1s arriba."],["Zancadas con mancuernas","3×10",10,"Paso largo, torso erguido."],["Extensión de cuádriceps","2×12",30,"Control en la bajada."],["Curl femoral","2×12",25,"Pausa 1s arriba."],["Crunch en polea","3×12",20,"Redondea la columna, no tires con los brazos."]]}
+ {n:"Día 1 · Torso A",ex:[["Press banca con mancuernas","3×8-10",16,"Escápulas atrás y abajo, codos a 45°, baja controlado 2s.","jrDDz7x1Dpo"],["Remo con mancuerna","3×10",16,"Espalda recta, tira con el codo hacia la cadera.","Pkr1WW3p05A"],["Press militar sentado","3×10",12,"Core apretado, no arquees la zona lumbar.","bTqxQNOxhXE"],["Jalón al pecho","3×10-12",40,"Lleva la barra a la clavícula, saca pecho.","DRZGCgv7N7g"],["Curl de bíceps","2×12",8,"Codos pegados al cuerpo, sin balanceo.","vyrtAfr1JBY"],["Extensión tríceps en polea","2×12",20,"Codos fijos, extiende por completo.","dRkTreltpnc"]]},
+ {n:"Día 2 · Pierna A",ex:[["Sentadilla goblet","3×10",16,"Talones firmes, rodillas siguen la punta del pie, pecho alto.","5HHITKuLxUs"],["Peso muerto rumano","3×10",30,"Cadera atrás, espalda neutra, barra cerca de las piernas.","GQziNv1Qpd4"],["Prensa de piernas","3×12",80,"No bloquees rodillas, rango cómodo y controlado.","0DfbUuNxwXM"],["Curl femoral","2×12",25,"Pausa 1s arriba, baja lento.","RQveaxgomSA"],["Elevación de gemelos","3×15",30,"Sube explosivo, estira abajo.","Z27RhPA66_8"],["Plancha (segundos)","3×30",0,"Cuerpo en línea, glúteo y abdomen apretados.","hAqEhJb9oDs"]]},
+ {n:"Día 3 · Torso B",ex:[["Press inclinado mancuernas","3×10",14,"Banco a 30°, mismo control que el press plano.","qhKStczz27Q"],["Remo en polea baja","3×10",35,"Pecho arriba, junta escápulas al final.","R2ZjMO4YEMA"],["Elevaciones laterales","3×12-15",5,"Sube hasta la altura del hombro, codo ligeramente flexionado.","yUJN62SBW08"],["Dominadas asistidas / jalón","3×8",35,"Agarre algo más ancho que hombros.","lgE47t3dr2Q"],["Face pull","2×15",15,"Tira hacia la frente, codos altos.","tIuXc_X8T4I"],["Curl martillo","2×12",8,"Palmas enfrentadas, sin impulso.","RHdacbwKbTo"]]},
+ {n:"Día 4 · Pierna B",ex:[["Prensa de piernas (pies altos)","3×12",80,"Más trabajo de glúteo y femoral.","xR5GRg_E6kk"],["Hip thrust","3×10",40,"Barbilla al pecho, pausa 1s arriba.","1lNuXVeJ1X8"],["Zancadas con mancuernas","3×10",10,"Paso largo, torso erguido.","bG5T65o7wW8"],["Extensión de cuádriceps","2×12",30,"Control en la bajada.","GMFFZnDz6wE"],["Curl femoral","2×12",25,"Pausa 1s arriba.","RQveaxgomSA"],["Crunch en polea","3×12",20,"Redondea la columna, no tires con los brazos.","ui3iEsYbXtI"]]}
 ];
 const FOODS=[["Pechuga de pollo 150g",250,46,0,5],["Huevos ×3",215,19,1,15],["Atún al natural 1 lata",120,26,0,1],["Queso batido 0% 250g",175,31,10,1],["Lentejas cocidas 200g",230,18,40,1],["Arroz cocido 200g",260,5,57,0],["Avena 60g",230,8,40,4],["Plátano",105,1,27,0],["Aceite de oliva 1 cda",120,0,0,14]];
 const GUIDE=[
@@ -70,6 +70,20 @@ function RestTimer(){
     <button className="btn2 col-span-2" onClick={()=>{setRun(false);setSec(0)}}>Parar</button></div></div>;
 }
 
+function VideoModal({ex,onClose}){
+  const id=ex[4];
+  return <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="w-full max-w-md" onClick={e=>e.stopPropagation()}>
+      <div className="flex items-start justify-between gap-2 mb-2"><div className="text-sm font-semibold">{ex[0]}</div><button className="text-slate-300 text-xl leading-none px-1" onClick={onClose}>✕</button></div>
+      <div className="rounded-xl overflow-hidden bg-black aspect-video">
+        <iframe className="w-full h-full" src={"https://www.youtube-nocookie.com/embed/"+id+"?rel=0&playsinline=1&modestbranding=1"} title={ex[0]} referrerPolicy="origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
+      </div>
+      <a href={"https://www.youtube.com/watch?v="+id} target="_blank" rel="noreferrer" className="btn w-full mt-2 block text-center">Abrir en YouTube</a>
+      <div className="text-xs text-slate-500 mt-2">Vídeo de técnica · necesita conexión a internet</div>
+    </div>
+  </div>;
+}
+
 function Training({setTrain}){
   const [d,setD]=useState(0);
   const [w,setW]=useLS("gu_w",{});
@@ -77,6 +91,7 @@ function Training({setTrain}){
   const [done,setDone]=useLS("gu_done",{});
   const [week,setWeek]=useLS("gu_week",1);
   const [open,setOpen]=useState(null);
+  const [vid,setVid]=useState(null);
   const day=DAYS[d];
   const key=i=>d+"-"+i;
   const wt=i=>w[key(i)]??day.ex[i][2];
@@ -94,10 +109,11 @@ function Training({setTrain}){
         <div className="flex-1 min-w-0"><div className={"font-semibold "+(done[key(i)]?"line-through text-slate-500":"")}>{e[0]}</div><div className="text-xs text-slate-400">{e[1]} · semana pasada: {prev[key(i)]!=null?prev[key(i)]+" kg":"—"}</div></div>
         <div className="flex items-center gap-1"><button className="btn2" onClick={()=>setW({...w,[key(i)]:Math.max(0,wt(i)-2.5)})}>−</button><div className="w-14 text-center font-bold">{wt(i)}<span className="text-xs text-slate-400"> kg</span></div><button className="btn2" onClick={()=>setW({...w,[key(i)]:wt(i)+2.5})}>+</button></div>
       </div>
-      <button className="text-xs text-blue-400 mt-2" onClick={()=>setOpen(open===key(i)?null:key(i))}>{open===key(i)?"Ocultar técnica":"Ver técnica"}</button>
+      <div className="flex gap-4 mt-2"><button className="text-xs text-blue-400" onClick={()=>setOpen(open===key(i)?null:key(i))}>{open===key(i)?"Ocultar técnica":"Ver técnica"}</button><button className="text-xs font-semibold text-[#10B981]" onClick={()=>setVid(e)}>▶ Ver vídeo</button></div>
       {open===key(i)&&<div className="text-sm text-slate-300 mt-1 bg-[#0b1226] rounded-lg p-2">{e[3]}</div>}
     </div>)}
     <div className="card"><div className="font-bold mb-1">📈 Sobrecarga progresiva</div><div className="text-sm text-slate-400 mb-3">Si completaste todas las series con buena técnica, sube +2.5 kg la próxima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas.</div><button className="btn w-full" onClick={closeWeek}>Cerrar semana {week}</button></div>
+    {vid&&<VideoModal ex={vid} onClose={()=>setVid(null)}/>}
   </div>;
 }
 
