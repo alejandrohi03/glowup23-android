@@ -1,0 +1,3 @@
+{"name":"glowup23","version":"1.0.0","private":true,"scripts":{"build:web":"babel src/app.jsx --presets @babel/preset-react -o www/app.js && tailwindcss -i src/input.css -o www/app.css --minify"},
+"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/cli":"^7.0.0","@capacitor/core":"^7.0.0"},
+"devDependencies":{"@babel/cli":"^7.24.0","@babel/core":"^7.24.0","@babel/preset-react":"^7.24.0","@fontsource/barlow":"^5.0.0","@fontsource/barlow-condensed":"^5.0.0","react":"18.3.1","react-dom":"18.3.1","tailwindcss":"^3.4.17"}}
