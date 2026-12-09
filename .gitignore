@@ -1,4 +1,5 @@
 node_modules
+.secrets
 android/.gradle
 android/app/build
 android/build

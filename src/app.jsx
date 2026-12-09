@@ -333,11 +333,30 @@ function Progress({weights,setWeights,meas,setMeas,profile,T}){
   </div>;
 }
 
+function Backup(){
+  const [mode,setMode]=useState(null),[txt,setTxt]=useState(""),[msg,setMsg]=useState(""),[pending,setPending]=useState(null);
+  const snapshot=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("gu_")===0)o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify({app:"glowup23",formato:1,fecha:today(),datos:o})};
+  const copy=async()=>{const s=snapshot();try{await navigator.clipboard.writeText(s);setMsg("Copia copiada. Pégala en una nota o envíatela por correo.")}catch(e){setTxt(s);setMode("exporto");setMsg("Copia el texto del recuadro y guárdalo.")}};
+  const check=()=>{try{const o=JSON.parse(txt);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa el botón rojo si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
+  const restore=()=>{if(!pending)return;try{Object.keys(localStorage).filter(k=>k.indexOf("gu_")===0).forEach(k=>localStorage.removeItem(k));pending.keys.forEach(k=>localStorage.setItem(k,pending.d[k]));setMsg("Datos restaurados. Recargando…");setTimeout(()=>location.reload(),600)}catch(e){setMsg("No se pudieron guardar los datos.")}};
+  return <div className="card"><div className="font-bold mb-1">💾 Copia de seguridad</div>
+    <div className="text-xs text-slate-400 mb-3">Tus datos solo están en este móvil. Haz una copia antes de desinstalar la app o de cambiar de teléfono.</div>
+    <div className="flex gap-2"><button className="btn flex-1" onClick={copy}>Copiar copia</button><button className="btn2 flex-1" onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
+    <button className="btn2 w-full mt-2" onClick={()=>{setTxt("");setMode(mode==="importa"?null:"importa");setPending(null);setMsg("")}}>Restaurar una copia</button>
+    {mode==="exporto"&&<textarea readOnly value={txt} className="w-full mt-2 h-32"/>}
+    {mode==="importa"&&<div><textarea value={txt} onChange={e=>{setTxt(e.target.value);setPending(null);setMsg("")}} placeholder="Pega aquí el texto de tu copia" className="w-full mt-2 h-32"/>
+      <button className="btn w-full mt-2" onClick={check}>Comprobar copia</button>
+      {pending&&<button className="btn w-full mt-2" style={{background:"#DC2626"}} onClick={restore}>Reemplazar mis datos</button>}</div>}
+    {msg&&<div className="text-xs text-slate-300 mt-2">{msg}</div>}
+  </div>;
+}
+
 function Guide({profile,onEdit}){
   const [o,setO]=useState(0);
   return <div className="space-y-3">
     <div className="card"><div className="font-bold mb-1">Tu perfil</div><div className="text-sm text-slate-400">{(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1]} · {profile.days} días · {profile.place==="home"?"casa":"gimnasio"} · {profile.level}</div>
       <button className="btn2 w-full mt-2" onClick={onEdit}>Cambiar mis datos y recalcular el plan</button></div>
+    <Backup/>
     {GUIDE.map((g,i)=><div key={i} className="card"><button className="w-full text-left font-bold flex justify-between" onClick={()=>setO(o===i?-1:i)}><span>{g[0]}</span><span>{o===i?"−":"+"}</span></button>{o===i&&<p className="text-sm text-slate-300 mt-2 leading-relaxed">{g[1]}</p>}</div>)}
     <div className="card text-xs text-slate-500">Esta app es orientativa y no sustituye el consejo de un médico o dietista. Consulta con un profesional si tienes dudas de salud.</div></div>;
 }

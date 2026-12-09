@@ -32,7 +32,14 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Use the fixed signing key
+        run: |
+          mkdir -p ~/.android
+          printf '%s' "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
+
       - name: Build debug APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x android/gradlew
           cd android

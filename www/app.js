@@ -1315,6 +1315,117 @@ function Progress({
     className: "text-xs text-center text-slate-400"
   }, p.d))))));
 }
+function Backup() {
+  const [mode, setMode] = useState(null),
+    [txt, setTxt] = useState(""),
+    [msg, setMsg] = useState(""),
+    [pending, setPending] = useState(null);
+  const snapshot = () => {
+    const o = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf("gu_") === 0) o[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    return JSON.stringify({
+      app: "glowup23",
+      formato: 1,
+      fecha: today(),
+      datos: o
+    });
+  };
+  const copy = async () => {
+    const s = snapshot();
+    try {
+      await navigator.clipboard.writeText(s);
+      setMsg("Copia copiada. Pégala en una nota o envíatela por correo.");
+    } catch (e) {
+      setTxt(s);
+      setMode("exporto");
+      setMsg("Copia el texto del recuadro y guárdalo.");
+    }
+  };
+  const check = () => {
+    try {
+      const o = JSON.parse(txt);
+      const d = o && (o.datos || o.data);
+      if (!d || typeof d !== "object") return setMsg("Ese texto no es una copia válida.");
+      const keys = Object.keys(d).filter(k => k.indexOf("gu_") === 0);
+      if (!keys.length) return setMsg("La copia no tiene datos de la app.");
+      setPending({
+        keys,
+        d
+      });
+      setMsg("Copia de " + (o.fecha || "fecha desconocida") + " con " + keys.length + " bloques de datos. Pulsa el botón rojo si es la correcta.");
+    } catch (e) {
+      setMsg("No se pudo leer el texto. Revisa que esté completo.");
+    }
+  };
+  const restore = () => {
+    if (!pending) return;
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf("gu_") === 0).forEach(k => localStorage.removeItem(k));
+      pending.keys.forEach(k => localStorage.setItem(k, pending.d[k]));
+      setMsg("Datos restaurados. Recargando…");
+      setTimeout(() => location.reload(), 600);
+    } catch (e) {
+      setMsg("No se pudieron guardar los datos.");
+    }
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold mb-1"
+  }, "\uD83D\uDCBE Copia de seguridad"), /*#__PURE__*/React.createElement("div", {
+    className: "text-xs text-slate-400 mb-3"
+  }, "Tus datos solo est\xE1n en este m\xF3vil. Haz una copia antes de desinstalar la app o de cambiar de tel\xE9fono."), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn flex-1",
+    onClick: copy
+  }, "Copiar copia"), /*#__PURE__*/React.createElement("button", {
+    className: "btn2 flex-1",
+    onClick: () => {
+      setTxt(snapshot());
+      setMode(mode === "exporto" ? null : "exporto");
+      setPending(null);
+      setMsg("");
+    }
+  }, "Ver texto")), /*#__PURE__*/React.createElement("button", {
+    className: "btn2 w-full mt-2",
+    onClick: () => {
+      setTxt("");
+      setMode(mode === "importa" ? null : "importa");
+      setPending(null);
+      setMsg("");
+    }
+  }, "Restaurar una copia"), mode === "exporto" && /*#__PURE__*/React.createElement("textarea", {
+    readOnly: true,
+    value: txt,
+    className: "w-full mt-2 h-32"
+  }), mode === "importa" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("textarea", {
+    value: txt,
+    onChange: e => {
+      setTxt(e.target.value);
+      setPending(null);
+      setMsg("");
+    },
+    placeholder: "Pega aqu\xED el texto de tu copia",
+    className: "w-full mt-2 h-32"
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn w-full mt-2",
+    onClick: check
+  }, "Comprobar copia"), pending && /*#__PURE__*/React.createElement("button", {
+    className: "btn w-full mt-2",
+    style: {
+      background: "#DC2626"
+    },
+    onClick: restore
+  }, "Reemplazar mis datos")), msg && /*#__PURE__*/React.createElement("div", {
+    className: "text-xs text-slate-300 mt-2"
+  }, msg));
+}
 function Guide({
   profile,
   onEdit
@@ -1331,7 +1442,7 @@ function Guide({
   }, (GOALS.find(g => g[0] === profile.goal) || GOALS[0])[1], " \xB7 ", profile.days, " d\xEDas \xB7 ", profile.place === "home" ? "casa" : "gimnasio", " \xB7 ", profile.level), /*#__PURE__*/React.createElement("button", {
     className: "btn2 w-full mt-2",
     onClick: onEdit
-  }, "Cambiar mis datos y recalcular el plan")), GUIDE.map((g, i) => /*#__PURE__*/React.createElement("div", {
+  }, "Cambiar mis datos y recalcular el plan")), /*#__PURE__*/React.createElement(Backup, null), GUIDE.map((g, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
     className: "card"
   }, /*#__PURE__*/React.createElement("button", {
