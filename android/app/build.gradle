@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+def buildNumber = System.getenv("VERSION_CODE") ?: "0"
+def appVersionCode = buildNumber.toInteger()
+def appVersionName = "1.0." + buildNumber
+
 android {
     namespace "com.alejandro.glowup23"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "com.alejandro.glowup23"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
-        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "0")
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
