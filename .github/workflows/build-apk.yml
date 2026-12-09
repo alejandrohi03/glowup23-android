@@ -34,8 +34,8 @@ jobs:
 
       - name: Use the fixed signing key
         run: |
-          mkdir -p ~/.android
-          printf '%s' "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
+          printf '%s' "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/glowup-debug.keystore"
+          echo "DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/glowup-debug.keystore" >> "$GITHUB_ENV"
 
       - name: Build debug APK
         env:
