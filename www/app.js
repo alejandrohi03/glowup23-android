@@ -1420,32 +1420,99 @@ function VideoModal({
     className: "small mute mt-2"
   }, "V\xEDdeo de t\xE9cnica. Necesita conexi\xF3n a internet.")));
 }
+function parseSets(s) {
+  const m = /^(\d+)×(\d+)(?:-(\d+))?/.exec(s) || [];
+  const n = +m[1] || 3,
+    lo = +m[2] || 8,
+    hi = +m[3] || lo;
+  return {
+    n,
+    lo,
+    hi,
+    unit: /s\b|seg/.test(s) ? " s" : ""
+  };
+}
 function Training({
   setTrain,
   plan,
   profile
 }) {
   const [d, setD] = useState(0);
-  const [w, setW] = useLS("gu_w", {});
-  const [prev, setPrev] = useLS("gu_prev", {});
-  const [done, setDone] = useLS("gu_done", {});
+  const [sets, setSets] = useLS("gu_sets", {});
+  const [log, setLog] = useLS("gu_log", []);
   const [week, setWeek] = useLS("gu_week", 1);
   const [open, setOpen] = useState(null);
   const [vid, setVid] = useState(null);
   const day = plan[Math.min(d, plan.length - 1)];
-  const key = i => d + "-" + i;
-  const wt = i => w[key(i)] ?? day.ex[i][2];
-  const nDone = day.ex.filter((_, i) => done[key(i)]).length;
+  const key = (i, si) => d + "-" + i + "-" + si;
+  const todayLog = log.filter(x => x.d === today() && x.day === d);
+  const prevAll = log.filter(x => x.day === d && x.d < today());
+  const lastD = prevAll.length ? prevAll.map(x => x.d).sort().pop() : null;
+  const prevRows = lastD ? prevAll.filter(x => x.d === lastD) : [];
+  const info = i => {
+    const e = day.ex[i],
+      sp = parseSets(e[1]);
+    const ps = prevRows.filter(x => x.ex === e[0]).sort((a, b) => a.set - b.set);
+    const top = ps.length > 0 && ps.every(x => x.r >= sp.hi);
+    const full = ps.length >= sp.n;
+    const start = !ps.length ? e[2] : top ? Math.max(...ps.map(x => x.w)) + 2.5 : Math.max(...ps.map(x => x.w));
+    const why = !ps.length ? "Primera vez. Empieza con un peso que controles en todas las series." : top ? "La semana pasada llegaste al tope de repeticiones. Sube 2,5 kg." : full ? "Completa todas las series a " + sp.hi + " repeticiones. Después sube 2,5 kg." : "La semana pasada faltó alguna serie. Repite el mismo peso.";
+    return {
+      e,
+      sp,
+      ps,
+      start,
+      why,
+      top
+    };
+  };
+  const rec = (ex, si) => todayLog.some(x => x.ex === ex && x.set === si);
+  const val = (i, si) => {
+    const o = sets[key(i, si)] || {},
+      inf = info(i),
+      lg = todayLog.find(x => x.ex === inf.e[0] && x.set === si);
+    return {
+      w: lg ? lg.w : o.w != null ? o.w : inf.start,
+      r: lg ? lg.r : o.r != null ? o.r : inf.sp.lo
+    };
+  };
+  const put = (i, si, patch) => {
+    const nv = {
+        ...val(i, si),
+        ...patch
+      },
+      e = day.ex[i][0];
+    setSets({
+      ...sets,
+      [key(i, si)]: nv
+    });
+    setLog(log.map(x => x.d === today() && x.day === d && x.ex === e && x.set === si ? {
+      ...x,
+      w: nv.w,
+      r: nv.r
+    } : x));
+  };
+  const toggle = (i, si) => {
+    const e = day.ex[i][0],
+      v = val(i, si),
+      on = rec(e, si);
+    const rest = log.filter(x => !(x.d === today() && x.day === d && x.ex === e && x.set === si));
+    setLog(on ? rest : [...rest, {
+      d: today(),
+      day: d,
+      ex: e,
+      set: si,
+      w: v.w,
+      r: v.r
+    }]);
+  };
+  const total = day.ex.reduce((a, e) => a + parseSets(e[1]).n, 0);
+  const nDone = todayLog.filter(x => day.ex.some(e => e[0] === x.ex)).length;
   useEffect(() => {
-    if (nDone === day.ex.length) setTrain();
-  }, [nDone, d]);
+    if (nDone === total && total > 0) setTrain();
+  }, [nDone, total]);
   const closeWeek = () => {
-    const p = {};
-    plan.forEach((dd, a) => dd.ex.forEach((e, i) => {
-      p[a + "-" + i] = w[a + "-" + i] ?? e[2];
-    }));
-    setPrev(p);
-    setDone({});
+    setSets({});
     setWeek(week + 1);
   };
   return /*#__PURE__*/React.createElement("div", {
@@ -1468,86 +1535,92 @@ function Training({
     className: "ttl"
   }, day.n), /*#__PURE__*/React.createElement("div", {
     className: "small mute num"
-  }, nDone, " / ", day.ex.length)), /*#__PURE__*/React.createElement("div", {
+  }, nDone, " / ", total, " series")), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos y descansa de 60 a 90 segundos entre series.")), /*#__PURE__*/React.createElement(RestTimer, null), /*#__PURE__*/React.createElement("div", null, day.ex.map((e, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      borderTop: "1px solid " + C.line,
-      padding: "14px 0"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-3"
-  }, /*#__PURE__*/React.createElement("button", {
-    className: "check",
-    "data-on": done[key(i)] ? 1 : 0,
-    onClick: () => setDone({
-      ...done,
-      [key(i)]: !done[key(i)]
-    }),
-    "aria-label": "Hecho: " + e[0]
-  }, "\u2713"), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 min-w-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "ttl",
-    style: {
-      color: done[key(i)] ? C.mute : C.bone,
-      textDecoration: done[key(i)] ? "line-through" : "none"
-    }
-  }, e[0]), /*#__PURE__*/React.createElement("div", {
-    className: "small mute mt-0.5"
-  }, e[1], " \xB7 semana pasada ", prev[key(i)] != null ? fmt(prev[key(i)]) + " kg" : "—")), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1"
-  }, /*#__PURE__*/React.createElement("button", {
-    className: "btn2",
-    style: {
-      minHeight: 34,
-      padding: "0 10px"
-    },
-    onClick: () => setW({
-      ...w,
-      [key(i)]: Math.max(0, wt(i) - 2.5)
-    })
-  }, "\u2212"), /*#__PURE__*/React.createElement("div", {
-    className: "num",
-    style: {
-      width: 58,
-      textAlign: "center",
-      fontSize: 18,
-      fontWeight: 600
-    }
-  }, fmt(wt(i)), /*#__PURE__*/React.createElement("span", {
-    className: "small mute"
-  }, " kg")), /*#__PURE__*/React.createElement("button", {
-    className: "btn2",
-    style: {
-      minHeight: 34,
-      padding: "0 10px"
-    },
-    onClick: () => setW({
-      ...w,
-      [key(i)]: wt(i) + 2.5
-    })
-  }, "+"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-5 mt-2"
-  }, /*#__PURE__*/React.createElement("button", {
-    className: "link",
-    onClick: () => setOpen(open === key(i) ? null : key(i))
-  }, open === key(i) ? "Ocultar técnica" : "Ver técnica"), /*#__PURE__*/React.createElement("button", {
-    className: "link",
-    style: {
-      color: C.sage
-    },
-    onClick: () => setVid(e)
-  }, "Ver v\xEDdeo")), open === key(i) && /*#__PURE__*/React.createElement("div", {
-    className: "small mt-2"
-  }, e[3])))), /*#__PURE__*/React.createElement("div", {
+  }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos y descansa de 60 a 90 segundos entre series."), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "Marca cada serie con su peso y sus repeticiones. Se guardan al momento.")), /*#__PURE__*/React.createElement(RestTimer, null), /*#__PURE__*/React.createElement("div", null, day.ex.map((e, i) => {
+    const inf = info(i);
+    return /*#__PURE__*/React.createElement("div", {
+      key: i,
+      style: {
+        borderTop: "1px solid " + C.line,
+        padding: "14px 0"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "ttl"
+    }, e[0]), /*#__PURE__*/React.createElement("div", {
+      className: "small mute mt-0.5"
+    }, e[1], inf.ps.length ? " · Semana pasada (" + lastD.slice(8) + "/" + lastD.slice(5, 7) + "): " + inf.ps.map(s => fmt(s.w) + "×" + s.r).join(", ") : ""), /*#__PURE__*/React.createElement("div", {
+      className: "small mt-1",
+      style: {
+        color: inf.ps.length && inf.top ? C.ochre : C.mute
+      }
+    }, inf.why), /*#__PURE__*/React.createElement("div", {
+      className: "mt-2"
+    }, Array.from({
+      length: inf.sp.n
+    }).map((_, si) => {
+      const v = val(i, si),
+        on = rec(e[0], si);
+      return /*#__PURE__*/React.createElement("div", {
+        className: "set",
+        key: si
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "small mute",
+        style: {
+          width: 34
+        }
+      }, "S", si + 1), /*#__PURE__*/React.createElement("input", {
+        className: "setin",
+        type: "number",
+        step: "2.5",
+        inputMode: "decimal",
+        value: v.w,
+        onChange: ev => put(i, si, {
+          w: +ev.target.value || 0
+        }),
+        "aria-label": "Peso de la serie " + (si + 1) + " de " + e[0]
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "small mute"
+      }, "kg \xD7"), /*#__PURE__*/React.createElement("input", {
+        className: "setin",
+        type: "number",
+        inputMode: "numeric",
+        value: v.r,
+        onChange: ev => put(i, si, {
+          r: +ev.target.value || 0
+        }),
+        "aria-label": "Repeticiones de la serie " + (si + 1) + " de " + e[0]
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "small mute"
+      }, inf.sp.unit), /*#__PURE__*/React.createElement("button", {
+        className: "check",
+        "data-on": on ? 1 : 0,
+        onClick: () => toggle(i, si),
+        "aria-label": on ? "Quitar la serie " + (si + 1) + " de " + e[0] : "Guardar la serie " + (si + 1) + " de " + e[0]
+      }, "\u2713"));
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "flex gap-5 mt-2"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "link",
+      onClick: () => setOpen(open === i ? null : i)
+    }, open === i ? "Ocultar técnica" : "Ver técnica"), /*#__PURE__*/React.createElement("button", {
+      className: "link",
+      style: {
+        color: C.sage
+      },
+      onClick: () => setVid(e)
+    }, "Ver v\xEDdeo")), open === i && /*#__PURE__*/React.createElement("div", {
+      className: "small mt-2"
+    }, e[3]));
+  })), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "ttl"
-  }, "Sobrecarga progresiva"), /*#__PURE__*/React.createElement("div", {
+  }, "Progresi\xF3n con datos reales"), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Si completaste todas las series con buena t\xE9cnica, sube 2,5 kg la pr\xF3xima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas."), /*#__PURE__*/React.createElement("button", {
+  }, "Cada serie guardada lleva fecha, peso y repeticiones. La pr\xF3xima semana la app compara con esa sesi\xF3n. Si llegaste al tope de repeticiones en todas las series, propone 2,5 kg m\xE1s. Si falt\xF3 alguna, propone repetir."), /*#__PURE__*/React.createElement("button", {
     className: "btn2 mt-3",
     onClick: closeWeek
   }, "Cerrar semana ", week)), vid && /*#__PURE__*/React.createElement(VideoModal, {
