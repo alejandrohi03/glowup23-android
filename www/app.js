@@ -3,6 +3,14 @@ const {
   useEffect
 } = React;
 const today = () => new Date().toISOString().slice(0, 10);
+const C = {
+  ochre: "#E0A34A",
+  sage: "#8FAF95",
+  bone: "#F0E7D8",
+  line: "#3A3228",
+  mute: "#A79A86"
+};
+const fmt = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
 function useLS(k, d) {
   const [v, setV] = useState(() => {
     try {
@@ -20,7 +28,7 @@ function useLS(k, d) {
   return [v, setV];
 }
 
-/* ---------- biblioteca de ejercicios (g=grupal, p=dónde, v=vídeo, w=peso inicial, c=técnica) ---------- */
+/* ---------- biblioteca de ejercicios (g=grupo, p=dónde, v=vídeo, w=peso inicial, c=técnica) ---------- */
 const LIB = [{
   n: "Press banca con mancuernas",
   g: "pecho",
@@ -197,8 +205,6 @@ const LIB = [{
   w: 20,
   c: "Redondea la columna, no tires con los brazos."
 }];
-
-/* ---------- repartos por días de entreno ---------- */
 const SPLITS = {
   2: [{
     n: "Full body A",
@@ -272,7 +278,7 @@ const LEVELS = [["principiante", "Principiante", "Menos de 6 meses entrenando"],
 const PLACES = [["gym", "Gimnasio", "Máquinas, poleas y mancuernas"], ["home", "Casa", "Mancuernas y peso corporal"]];
 const MEALS = [["Desayuno", 0.25, "Avena o pan + huevos/tortilla + fruta"], ["Comida", 0.35, "Pollo o pescado + arroz o patata + verdura"], ["Merienda", 0.15, "Queso batido 0% + fruta o frutos secos"], ["Cena", 0.25, "Atún o huevos + verdura + aceite de oliva"]];
 const FOODS = [["Pechuga de pollo 150g", 250, 46, 0, 5], ["Huevos ×3", 215, 19, 1, 15], ["Atún al natural 1 lata", 120, 26, 0, 1], ["Queso batido 0% 250g", 175, 31, 10, 1], ["Lentejas cocidas 200g", 230, 18, 40, 1], ["Arroz cocido 200g", 260, 5, 57, 0], ["Avena 60g", 230, 8, 40, 4], ["Plátano", 105, 1, 27, 0], ["Aceite de oliva 1 cda", 120, 0, 0, 14]];
-const GUIDE = [["🏋️ ¿Qué es la sobrecarga progresiva?", "Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: +1-2 reps, +2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."], ["🍗 Cómo contar proteína fácilmente", "Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo ≈ 45 g, 3 huevos ≈ 19 g, 1 lata de atún ≈ 26 g, 250 g de queso batido ≈ 30 g. Repite 3-4 comidas base y el conteo se vuelve automático."], ["😴 Importancia del sueño", "Dormir menos de 6 h reduce la testosterona, la recuperación y aumenta el hambre. Apunta a 7-9 h, con horarios regulares, sin pantallas 1 h antes y habitación oscura y fresca. Es tan importante como entrenar."], ["🏃 Cardio y pesas", "Las pesas son la base: construyen músculo y suben tu gasto en reposo. El cardio suma (8-10 mil pasos al día, 2 sesiones suaves por semana), pero no sustituye a la fuerza. No se puede 'quemar grasa localizada': el déficit calórico decide."], ["📉 Por qué el peso no baja todos los días", "El agua, la sal y la digestión cambian el peso 1-2 kg de un día a otro. Mide siempre en las mismas condiciones: en ayunas, después del baño y sin ropa. Mira la media de la semana, no el dato de un día."]];
+const GUIDE = [["¿Qué es la sobrecarga progresiva?", "Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: una o dos repeticiones, 2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."], ["Cómo contar proteína fácilmente", "Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo son unos 45 g, 3 huevos unos 19 g, una lata de atún unos 26 g, 250 g de queso batido unos 30 g. Repite tres o cuatro comidas base y el conteo se vuelve automático."], ["Sueño y recuperación", "Dormir menos de 6 h reduce la testosterona, la recuperación y aumenta el hambre. Apunta a 7-9 h, con horarios regulares, sin pantallas 1 h antes y habitación oscura y fresca. Es tan importante como entrenar."], ["Cardio y pesas", "Las pesas son la base: construyen músculo y suben tu gasto en reposo. El cardio suma (8-10 mil pasos al día, dos sesiones suaves por semana), pero no sustituye a la fuerza. No se puede quemar grasa localizada: el déficit calórico decide."], ["Por qué el peso no baja todos los días", "El agua, la sal y la digestión cambian el peso 1-2 kg de un día a otro. Mide siempre en las mismas condiciones: en ayunas, después del baño y sin ropa. Mira la media de la semana, no el dato de un día."]];
 const QUOTES = ["La disciplina vence a la motivación.", "1% mejor cada día.", "Tu yo de dentro de 12 meses te lo agradecerá.", "No tienes que ser extremo, solo constante.", "Hoy suma. Mañana se nota."];
 
 /* ---------- cálculos ---------- */
@@ -318,16 +324,16 @@ function buildPlan(p) {
   }));
 }
 
-/* ---------- piezas de interfaz ---------- */
+/* ---------- piezas ---------- */
 function Ring({
   v,
   max,
-  size = 130,
-  color = "#3B82F6",
+  size = 118,
+  color,
   label,
   sub
 }) {
-  const r = size / 2 - 10,
+  const r = size / 2 - 5,
     c = 2 * Math.PI * r,
     p = Math.min(v / max, 1);
   return /*#__PURE__*/React.createElement("div", {
@@ -339,33 +345,37 @@ function Ring({
   }, /*#__PURE__*/React.createElement("svg", {
     width: size,
     height: size,
-    className: "-rotate-90"
+    className: "-rotate-90",
+    "aria-hidden": "true"
   }, /*#__PURE__*/React.createElement("circle", {
     cx: size / 2,
     cy: size / 2,
     r: r,
-    stroke: "#1e2b4a",
-    strokeWidth: "10",
-    fill: "none"
+    fill: "none",
+    stroke: C.line,
+    strokeWidth: "4"
   }), /*#__PURE__*/React.createElement("circle", {
     cx: size / 2,
     cy: size / 2,
     r: r,
-    stroke: color,
-    strokeWidth: "10",
     fill: "none",
-    strokeLinecap: "round",
+    stroke: color,
+    strokeWidth: "4",
     strokeDasharray: c,
     strokeDashoffset: c * (1 - p),
     style: {
-      transition: "all .5s"
+      transition: "stroke-dashoffset .5s"
     }
   })), /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0 flex flex-col items-center justify-center"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold"
+    className: "num",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
   }, label), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
+    className: "small mute"
   }, sub)));
 }
 function Bar({
@@ -376,35 +386,42 @@ function Bar({
   unit = "g"
 }) {
   return /*#__PURE__*/React.createElement("div", {
-    className: "mb-3"
+    className: "mb-3 last:mb-0"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between text-sm mb-1"
-  }, /*#__PURE__*/React.createElement("span", null, label), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-400"
-  }, Math.round(v), "/", max, unit)), /*#__PURE__*/React.createElement("div", {
-    className: "h-2.5 rounded-full bg-[#1e2b4a]"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "h-2.5 rounded-full",
+    className: "flex justify-between items-baseline"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "small"
+  }, label), /*#__PURE__*/React.createElement("span", {
+    className: "small mute num"
+  }, Math.round(v), " / ", max, " ", unit)), /*#__PURE__*/React.createElement("div", {
     style: {
+      height: 2,
+      background: C.line,
+      marginTop: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 2,
       width: Math.min(v / max * 100, 100) + "%",
       background: color,
       transition: "width .4s"
     }
   })));
 }
-function Chip({
-  active,
+function Opt({
+  on,
   onClick,
   title,
   sub
 }) {
   return /*#__PURE__*/React.createElement("button", {
-    onClick: onClick,
-    className: "w-full text-left px-4 py-3 rounded-lg border mb-2 " + (active ? "border-[#3B82F6] bg-[#3B82F6]/15" : "border-[#243457] bg-[#16213B]")
+    className: "opt",
+    "data-on": on ? 1 : 0,
+    onClick: onClick
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-semibold"
+    className: "t"
   }, title), sub && /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mt-0.5"
+    className: "d"
   }, sub));
 }
 function Tape({
@@ -413,7 +430,7 @@ function Tape({
   target
 }) {
   const W = 320,
-    p = 12,
+    p = 14,
     lo = Math.min(start, target) - 1,
     hi = Math.max(start, target) + 1,
     x = v => p + (hi - v) / (hi - lo) * (W - 2 * p);
@@ -424,83 +441,108 @@ function Tape({
   }, /*#__PURE__*/React.createElement("line", {
     x1: x(v),
     x2: x(v),
-    y1: "16",
-    y2: "34",
-    stroke: "#94a3b8",
-    strokeWidth: "1.5"
+    y1: "33",
+    y2: "42",
+    stroke: C.line,
+    strokeWidth: "1"
   }), /*#__PURE__*/React.createElement("text", {
     x: x(v),
-    y: "48",
-    fontSize: "11",
-    fill: "#94a3b8",
+    y: "55",
+    fontSize: "10",
+    fill: C.mute,
     textAnchor: "middle"
   }, v)));
   const c = Math.max(lo, Math.min(hi, w));
+  const gx = Math.min(x(target - 1), x(target + 1)),
+    gw = Math.abs(x(target - 1) - x(target + 1));
   return /*#__PURE__*/React.createElement("svg", {
-    viewBox: "0 0 320 56",
-    className: "w-full"
-  }, /*#__PURE__*/React.createElement("rect", {
-    x: Math.min(x(target + 1), x(target - 1)),
-    y: "12",
-    width: Math.abs(x(target - 1) - x(target + 1)),
-    height: "24",
-    fill: "#10B981",
-    opacity: ".2"
+    viewBox: "0 0 320 61",
+    className: "w-full",
+    "aria-hidden": "true"
+  }, /*#__PURE__*/React.createElement("line", {
+    x1: p,
+    y1: "42",
+    x2: W - p,
+    y2: "42",
+    stroke: C.line,
+    strokeWidth: "1"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: gx,
+    y: "32",
+    width: gw,
+    height: "10",
+    fill: C.sage,
+    opacity: ".22"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: gx,
+    y1: "32",
+    x2: gx + gw,
+    y2: "32",
+    stroke: C.sage,
+    strokeWidth: "1"
   }), t, /*#__PURE__*/React.createElement("line", {
     x1: x(c),
     x2: x(c),
     y1: "6",
-    y2: "36",
-    stroke: "#F59E0B",
-    strokeWidth: "2.5",
+    y2: "42",
+    stroke: C.ochre,
+    strokeWidth: "2",
     style: {
       transition: "all .5s"
     }
   }), /*#__PURE__*/React.createElement("circle", {
     cx: x(c),
     cy: "6",
-    r: "4",
-    fill: "#F59E0B"
+    r: "2.5",
+    fill: C.ochre
   }));
 }
 function Chart({
   data
 }) {
   if (data.length < 2) return /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-500 py-8 text-center"
-  }, "A\xF1ade al menos 2 pesos para ver la gr\xE1fica.");
+    className: "small mute py-6"
+  }, "A\xF1ade al menos dos pesos para ver la gr\xE1fica.");
   const W = 320,
-    H = 140,
-    p = 24,
+    H = 132,
+    p = 22,
     ws = data.map(d => d.w),
     mn = Math.min(...ws) - 1,
     mx = Math.max(...ws) + 1;
   const pts = data.map((d, i) => [p + i * (W - 2 * p) / (data.length - 1), H - p - (d.w - mn) / (mx - mn) * (H - 2 * p)]);
   return /*#__PURE__*/React.createElement("svg", {
     viewBox: "0 0 " + W + " " + H,
-    className: "w-full"
-  }, /*#__PURE__*/React.createElement("polyline", {
+    className: "w-full",
+    "aria-hidden": "true"
+  }, /*#__PURE__*/React.createElement("line", {
+    x1: "0",
+    y1: H - p,
+    x2: W,
+    y2: H - p,
+    stroke: C.line,
+    strokeWidth: "1"
+  }), /*#__PURE__*/React.createElement("polyline", {
     fill: "none",
-    stroke: "#3B82F6",
-    strokeWidth: "2.5",
+    stroke: C.ochre,
+    strokeWidth: "2",
     points: pts.map(q => q.join(",")).join(" ")
   }), pts.map((q, i) => /*#__PURE__*/React.createElement("g", {
     key: i
   }, /*#__PURE__*/React.createElement("circle", {
     cx: q[0],
     cy: q[1],
-    r: "4",
-    fill: "#10B981"
+    r: "3",
+    fill: C.bone
   }), /*#__PURE__*/React.createElement("text", {
     x: q[0],
-    y: q[1] - 8,
+    y: q[1] - 9,
     fontSize: "10",
-    fill: "#94a3b8",
+    fill: C.mute,
     textAnchor: "middle"
-  }, data[i].w))));
+  }, fmt(data[i].w)))));
 }
 
-/* ---------- cuestionario inicial ---------- */
+/* ---------- cuestionario ---------- */
 const EMPTY = {
   name: "",
   sex: "m",
@@ -537,64 +579,82 @@ function Onboarding({
   return /*#__PURE__*/React.createElement("div", {
     className: "max-w-md mx-auto min-h-screen px-4 pt-6 pb-10"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-3xl font-extrabold"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[#3B82F6]"
-  }, "GlowUp"), " ", /*#__PURE__*/React.createElement("span", {
-    className: "text-[#10B981]"
+    className: "hd"
+  }, "GlowUp ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: C.ochre
+    }
   }, "23")), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-4"
+    className: "small mute mt-1"
   }, edit ? "Edita tus datos" : "2 minutos y tu plan está listo"), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-1 mb-5"
+    className: "flex gap-1.5 mt-4 mb-7"
   }, Array.from({
     length: steps
   }).map((_, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "h-1 flex-1 rounded " + (i <= s ? "bg-[#3B82F6]" : "bg-[#1e2b4a]")
+    style: {
+      flex: 1,
+      height: 2,
+      background: i <= s ? C.ochre : C.line
+    }
   }))), s === 0 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-1"
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
   }, "\xBFC\xF3mo te llamas?"), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400 mb-3"
+    className: "small mute mt-1 mb-5"
   }, "Solo para saludarte dentro de la app."), /*#__PURE__*/React.createElement("input", {
     placeholder: "Tu nombre",
     value: f.name,
     onChange: e => set("name", e.target.value)
   }), /*#__PURE__*/React.createElement("div", {
-    className: "font-semibold mt-4 mb-2"
-  }, "Sexo"), /*#__PURE__*/React.createElement(Chip, {
-    active: f.sex === "m",
+    className: "small mute mt-6 mb-2"
+  }, "Sexo"), /*#__PURE__*/React.createElement(Opt, {
+    on: f.sex === "m",
     onClick: () => set("sex", "m"),
     title: "Hombre"
-  }), /*#__PURE__*/React.createElement(Chip, {
-    active: f.sex === "f",
+  }), /*#__PURE__*/React.createElement(Opt, {
+    on: f.sex === "f",
     onClick: () => set("sex", "f"),
     title: "Mujer"
   })), s === 1 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
   }, "Edad y altura"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 gap-3"
+    className: "small mute mt-1 mb-5"
+  }, "Con esto calculo tu gasto diario."), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-5"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-1"
+    className: "small mute mb-1"
   }, "Edad (a\xF1os)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     inputMode: "numeric",
     value: f.age,
     onChange: e => num("age")(e.target.value)
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-1"
+    className: "small mute mb-1"
   }, "Altura (cm)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     inputMode: "numeric",
     value: f.height,
     onChange: e => num("height")(e.target.value)
-  }))), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-500 mt-3"
-  }, "Ejemplo: 180 cm. Lo necesito para calcular tus calor\xEDas.")), s === 2 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
+  })))), s === 2 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
   }, "Tu peso"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 gap-3"
+    className: "small mute mt-1 mb-5"
+  }, "El objetivo marca el final del camino."), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-5"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-1"
+    className: "small mute mb-1"
   }, "Peso actual (kg)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     step: "0.1",
@@ -602,7 +662,7 @@ function Onboarding({
     value: f.weight,
     onChange: e => num("weight")(e.target.value)
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-1"
+    className: "small mute mb-1"
   }, "Peso objetivo (kg)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     step: "0.1",
@@ -610,99 +670,174 @@ function Onboarding({
     value: f.target,
     onChange: e => num("target")(e.target.value)
   })))), s === 3 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
-  }, "\xBFQu\xE9 quieres conseguir?"), GOALS.map(g => /*#__PURE__*/React.createElement(Chip, {
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
+  }, "\xBFQu\xE9 quieres conseguir?"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-4"
+  }, "Puedes cambiarlo m\xE1s adelante."), /*#__PURE__*/React.createElement("div", {
+    className: "mt-3"
+  }, GOALS.map(g => /*#__PURE__*/React.createElement(Opt, {
     key: g[0],
-    active: f.goal === g[0],
+    on: f.goal === g[0],
     onClick: () => set("goal", g[0]),
     title: g[1],
     sub: g[2]
-  }))), s === 4 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
-  }, "\xBFCu\xE1nto te mueves al d\xEDa?"), ACTS.map(a => /*#__PURE__*/React.createElement(Chip, {
+  })))), s === 4 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
+  }, "\xBFCu\xE1nto te mueves al d\xEDa?"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-5"
+  }, "Cuenta el trabajo y el deporte."), ACTS.map(a => /*#__PURE__*/React.createElement(Opt, {
     key: a[0],
-    active: +f.activity === a[0],
+    on: +f.activity === a[0],
     onClick: () => set("activity", a[0]),
     title: a[1],
     sub: a[2]
   }))), s === 5 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
-  }, "\xBFCu\xE1ntos d\xEDas entrenas por semana?"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-5 gap-2 mb-4"
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
+  }, "\xBFCu\xE1ntos d\xEDas entrenas?"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-5"
+  }, "Elige un n\xFAmero que puedas mantener."), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mb-7"
   }, [2, 3, 4, 5, 6].map(d => /*#__PURE__*/React.createElement("button", {
     key: d,
-    onClick: () => set("days", d),
-    className: "rounded-lg py-3 disp text-xl font-bold " + (+f.days === d ? "bg-[#3B82F6]" : "bg-[#1e2b4a]")
+    className: "seg",
+    "data-on": +f.days === d ? 1 : 0,
+    onClick: () => set("days", d)
   }, d))), /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
-  }, "\xBFD\xF3nde entrenas?"), PLACES.map(p => /*#__PURE__*/React.createElement(Chip, {
+    className: "disp",
+    style: {
+      fontSize: 22,
+      fontWeight: 700
+    }
+  }, "\xBFD\xF3nde entrenas?"), /*#__PURE__*/React.createElement("div", {
+    className: "mt-3"
+  }, PLACES.map(p => /*#__PURE__*/React.createElement(Opt, {
     key: p[0],
-    active: f.place === p[0],
+    on: f.place === p[0],
     onClick: () => set("place", p[0]),
     title: p[1],
     sub: p[2]
-  }))), s === 6 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-3"
-  }, "Tu experiencia"), LEVELS.map(l => /*#__PURE__*/React.createElement(Chip, {
+  })))), s === 6 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "disp",
+    style: {
+      fontSize: 26,
+      fontWeight: 700
+    }
+  }, "Tu experiencia"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-5"
+  }, "Ajusta el volumen, no el esfuerzo."), LEVELS.map(l => /*#__PURE__*/React.createElement(Opt, {
     key: l[0],
-    active: f.level === l[0],
+    on: f.level === l[0],
     onClick: () => set("level", l[0]),
     title: l[1],
     sub: l[2]
   }))), s === 7 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold mb-1"
+    className: "disp",
+    style: {
+      fontSize: 28,
+      fontWeight: 700
+    }
   }, "Tu plan est\xE1 listo", f.name ? ", " + f.name : ""), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400 mb-3"
+    className: "small mute mt-1 mb-4"
   }, "Puedes cambiar estos datos cuando quieras."), /*#__PURE__*/React.createElement("div", {
-    className: "card mb-3"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
-  }, "\uD83C\uDF7D\uFE0F Dieta diaria"), /*#__PURE__*/React.createElement("div", {
-    className: "disp text-5xl font-extrabold text-[#3B82F6]"
-  }, T.kcal, /*#__PURE__*/React.createElement("span", {
-    className: "text-lg text-slate-400 ml-1"
-  }, "kcal")), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-3 gap-2 mt-2 text-center text-sm"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-xl font-bold text-[#10B981]"
-  }, T.prot, "g"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "prote\xEDna")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-xl font-bold text-[#3B82F6]"
-  }, T.carbs, "g"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "carbos")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-xl font-bold text-[#F59E0B]"
-  }, T.fat, "g"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "grasas"))), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mt-2"
-  }, "Agua: ", (T.water / 1000).toFixed(1), " L \xB7 Gasto estimado: ", T.tdee, " kcal")), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
-  }, "\uD83C\uDFCB\uFE0F Entrenamiento \xB7 ", f.days, " d\xEDas"), plan.map((d, i) => /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Dieta diaria"), /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 54,
+      fontWeight: 800,
+      marginTop: 8
+    }
+  }, T.kcal, /*#__PURE__*/React.createElement("span", {
+    className: "disp",
+    style: {
+      fontSize: 17,
+      color: C.mute,
+      marginLeft: 6
+    }
+  }, "kcal")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-2 mt-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 22,
+      fontWeight: 700,
+      color: C.sage
+    }
+  }, T.prot, " g"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "prote\xEDna")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 22,
+      fontWeight: 700
+    }
+  }, T.carbs, " g"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "carbos")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 22,
+      fontWeight: 700
+    }
+  }, T.fat, " g"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "grasas"))), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-4"
+  }, "Agua ", (T.water / 1000).toFixed(1).replace(".", ","), " L. Gasto estimado ", T.tdee, " kcal.")), /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Entrenamiento, ", f.days, " d\xEDas"), /*#__PURE__*/React.createElement("div", {
+    className: "mt-2"
+  }, plan.map((d, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "text-sm py-1 border-b border-[#1e2b4a] last:border-0 flex justify-between"
+    className: "flex justify-between small",
+    style: {
+      padding: "7px 0",
+      borderBottom: i < plan.length - 1 ? "1px solid " + C.line : "none"
+    }
   }, /*#__PURE__*/React.createElement("span", null, d.n), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-400"
-  }, d.ex.length, " ej."))))), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 mt-6"
+    className: "mute"
+  }, d.ex.length, " ejercicios")))))), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mt-8"
   }, s > 0 && /*#__PURE__*/React.createElement("button", {
-    className: "btn2 flex-1",
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => setS(s - 1)
   }, "Atr\xE1s"), s < steps - 1 ? /*#__PURE__*/React.createElement("button", {
-    className: "btn flex-1",
+    className: "btn",
+    style: {
+      flex: 2
+    },
     onClick: next
   }, "Continuar") : /*#__PURE__*/React.createElement("button", {
-    className: "btn flex-1",
+    className: "btn",
+    style: {
+      flex: 2
+    },
     onClick: () => onDone(f)
   }, "Empezar")), edit && /*#__PURE__*/React.createElement("button", {
-    className: "w-full mt-4 text-xs text-slate-400",
+    className: "btn-ghost mt-4",
     onClick: onCancel
   }, "Cancelar sin guardar"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-600 mt-4 text-center"
-  }, "Datos solo en tu m\xF3vil. No se env\xEDan a ning\xFAn servidor."));
+    className: "small mute mt-6"
+  }, "Tus datos se quedan en este m\xF3vil. No se env\xEDan a ning\xFAn servidor."));
 }
 
 /* ---------- inicio ---------- */
@@ -723,61 +858,96 @@ function Dashboard({
   const total = start - profile.target;
   const pct = total === 0 ? 100 : Math.max(0, Math.min(100, (start - w) / total * 100));
   const goalTxt = (GOALS.find(g => g[0] === profile.goal) || GOALS[0])[1];
-  const items = [["🏋️ Entrenamiento: " + plan[0].n, day.train, () => setDay({
+  const items = [[plan[0].n, day.train, () => setDay({
     train: !day.train
-  })], ["🍗 Proteína restante: " + Math.max(0, T.prot - Math.round(prot)) + " g", prot >= T.prot, () => {}], ["💧 Agua: " + (day.water / 1000).toFixed(2) + " / " + (T.water / 1000).toFixed(1) + " L", day.water >= T.water, () => {}], ["😴 Descanso (7-9 h)", day.sleep, () => setDay({
+  })], ["Proteína restante " + Math.max(0, T.prot - Math.round(prot)) + " g", prot >= T.prot, () => {}], ["Agua " + fmt(day.water / 1000) + " de " + (T.water / 1000).toFixed(1) + " L", day.water >= T.water, () => {}], ["Descanso de 7 a 9 h", day.sleep, () => setDay({
     sleep: !day.sleep
   })]];
   const n = items.filter(i => i[1]).length;
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-4"
-  }, /*#__PURE__*/React.createElement("section", {
-    className: "pt-1 pb-2"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400"
-  }, profile.name ? "Hola, " + profile.name + " · " : "", goalTxt), /*#__PURE__*/React.createElement("div", {
-    className: "disp text-7xl leading-none font-extrabold"
-  }, w, /*#__PURE__*/React.createElement("span", {
-    className: "text-2xl text-slate-400 ml-1"
+    className: "space-y-5"
+  }, /*#__PURE__*/React.createElement("section", null, /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, profile.name ? "Hola, " + profile.name + "." : "Hoy.", " Plan para ", goalTxt.toLowerCase(), "."), /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 66,
+      fontWeight: 800,
+      marginTop: 2
+    }
+  }, fmt(w), /*#__PURE__*/React.createElement("span", {
+    className: "disp",
+    style: {
+      fontSize: 18,
+      color: C.mute,
+      marginLeft: 6
+    }
   }, "kg")), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400 mt-2"
-  }, profile.age, " a\xF1os \xB7 ", (profile.height / 100).toFixed(2), " m \xB7 meta ", profile.target, " kg. Llevas el ", Math.round(pct), "% del camino."), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, profile.age, " a\xF1os. Meta ", profile.target, " kg. Llevas el ", Math.round(pct), "% del camino."), /*#__PURE__*/React.createElement("div", {
     className: "mt-3"
   }, /*#__PURE__*/React.createElement(Tape, {
     w: w,
     start: start,
     target: profile.target
   }))), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 border-y border-[#243457] py-3 text-center"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-5xl font-bold text-[#F59E0B]"
+    className: "grid grid-cols-2",
+    style: {
+      borderTop: "1px solid " + C.line,
+      borderBottom: "1px solid " + C.line
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "py-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 36,
+      fontWeight: 700
+    }
   }, streak), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
+    className: "small mute"
   }, "d\xEDas de racha")), /*#__PURE__*/React.createElement("div", {
-    className: "border-l border-[#243457]"
+    className: "py-3",
+    style: {
+      borderLeft: "1px solid " + C.line,
+      paddingLeft: 16
+    }
   }, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-5xl font-bold text-[#10B981]"
-  }, n, "/4"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "tareas de hoy"))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-3"
+    className: "num",
+    style: {
+      fontSize: 36,
+      fontWeight: 700
+    }
+  }, n, /*#__PURE__*/React.createElement("span", {
+    className: "small mute"
+  }, " / 4")), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "tareas de hoy"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-1"
   }, "Misi\xF3n de hoy"), items.map((it, i) => /*#__PURE__*/React.createElement("button", {
     key: i,
-    onClick: it[2],
-    className: "w-full flex items-center gap-3 py-2.5 text-left border-b border-[#1e2b4a] last:border-0"
+    className: "row",
+    onClick: it[2]
   }, /*#__PURE__*/React.createElement("span", {
-    className: "w-6 h-6 rounded-md border-2 flex items-center justify-center text-sm " + (it[1] ? "bg-[#10B981] border-[#10B981]" : "border-slate-600")
-  }, it[1] ? "✓" : ""), /*#__PURE__*/React.createElement("span", {
-    className: it[1] ? "line-through text-slate-500" : ""
+    className: "check",
+    "data-on": it[1] ? 1 : 0
+  }, "\u2713"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: it[1] ? C.mute : C.bone,
+      textDecoration: it[1] ? "line-through" : "none"
+    }
   }, it[0]))), /*#__PURE__*/React.createElement("button", {
+    className: "btn mt-4 w-full",
     disabled: n < 3 || doneToday,
-    onClick: markDone,
-    className: "btn w-full mt-3 " + (n < 3 || doneToday ? "opacity-40" : "")
-  }, doneToday ? "✅ Día cumplido" : "Marcar día cumplido (mín. 3/4)")), /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl text-center font-semibold text-[#F59E0B] px-2 py-2"
-  }, "\u201C", QUOTES[new Date().getDate() % QUOTES.length], "\u201D"));
+    onClick: markDone
+  }, doneToday ? "Día cumplido" : "Marcar día cumplido"), n < 3 && !doneToday && /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-2"
+  }, "Completa 3 de las 4 tareas para cerrar el d\xEDa.")), /*#__PURE__*/React.createElement("div", {
+    className: "quote disp",
+    style: {
+      fontSize: 19
+    }
+  }, QUOTES[new Date().getDate() % QUOTES.length]));
 }
 function RestTimer() {
   const [sec, setSec] = useState(0),
@@ -815,29 +985,37 @@ function RestTimer() {
     setRun(true);
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "card flex items-center gap-4"
+    className: "flex items-center gap-4"
   }, /*#__PURE__*/React.createElement(Ring, {
     v: sec,
     max: tot,
-    size: 90,
-    color: "#F59E0B",
-    label: sec + "s",
+    size: 88,
+    color: C.ochre,
+    label: sec + " s",
     sub: "descanso"
   }), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 grid grid-cols-2 gap-2"
+    className: "flex-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2"
   }, /*#__PURE__*/React.createElement("button", {
-    className: "btn",
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => start(60)
   }, "60 s"), /*#__PURE__*/React.createElement("button", {
-    className: "btn",
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => start(90)
-  }, "90 s"), /*#__PURE__*/React.createElement("button", {
-    className: "btn2 col-span-2",
+  }, "90 s")), /*#__PURE__*/React.createElement("button", {
+    className: "btn-ghost mt-2",
     onClick: () => {
       setRun(false);
       setSec(0);
     }
-  }, "Parar")));
+  }, "Parar el descanso")));
 }
 function VideoModal({
   ex,
@@ -845,20 +1023,26 @@ function VideoModal({
 }) {
   const id = ex[4];
   return /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4",
+    className: "fixed inset-0 z-50 flex items-center justify-center p-4",
+    style: {
+      background: "rgba(12,10,8,.92)"
+    },
     onClick: onClose
   }, /*#__PURE__*/React.createElement("div", {
     className: "w-full max-w-md",
     onClick: e => e.stopPropagation()
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start justify-between gap-2 mb-2"
+    className: "flex items-start justify-between gap-3 mb-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-sm font-semibold"
+    className: "ttl"
   }, ex[0]), /*#__PURE__*/React.createElement("button", {
-    className: "text-slate-300 text-xl leading-none px-1",
+    className: "btn-ghost",
     onClick: onClose
-  }, "\u2715")), /*#__PURE__*/React.createElement("div", {
-    className: "rounded-xl overflow-hidden bg-black aspect-video"
+  }, "Cerrar")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#000",
+      aspectRatio: "16 / 9"
+    }
   }, /*#__PURE__*/React.createElement("iframe", {
     className: "w-full h-full",
     src: "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&playsinline=1&modestbranding=1",
@@ -870,10 +1054,10 @@ function VideoModal({
     href: "https://www.youtube.com/watch?v=" + id,
     target: "_blank",
     rel: "noreferrer",
-    className: "btn w-full mt-2 block text-center"
+    className: "btn mt-3 block text-center"
   }, "Abrir en YouTube"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-500 mt-2"
-  }, "V\xEDdeo de t\xE9cnica \xB7 necesita conexi\xF3n a internet")));
+    className: "small mute mt-2"
+  }, "V\xEDdeo de t\xE9cnica. Necesita conexi\xF3n a internet.")));
 }
 function Training({
   setTrain,
@@ -904,76 +1088,106 @@ function Training({
     setWeek(week + 1);
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-4"
+    className: "space-y-5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 overflow-x-auto pb-1"
   }, plan.map((x, i) => /*#__PURE__*/React.createElement("button", {
     key: i,
-    onClick: () => setD(i),
-    className: "px-3 py-2 rounded-xl whitespace-nowrap text-sm " + (i === d ? "bg-[#3B82F6] font-bold" : "bg-[#1e2b4a]")
-  }, x.n.split(" · ")[0]))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
+    className: "seg",
+    style: {
+      flex: "0 0 auto",
+      padding: "10px 16px",
+      fontSize: 15
+    },
+    "data-on": i === d ? 1 : 0,
+    onClick: () => setD(i)
+  }, x.n.split(" · ")[0]))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-baseline"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold"
+    className: "ttl"
   }, day.n), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-[#10B981]"
-  }, nDone, "/", day.ex.length)), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "Semana ", week, " \xB7 ", profile.place === "home" ? "En casa" : "Gimnasio", " \xB7 calienta 5 min \xB7 descansa 60-90 s entre series")), /*#__PURE__*/React.createElement(RestTimer, null), day.ex.map((e, i) => /*#__PURE__*/React.createElement("div", {
+    className: "small mute num"
+  }, nDone, " / ", day.ex.length)), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos y descansa de 60 a 90 segundos entre series.")), /*#__PURE__*/React.createElement(RestTimer, null), /*#__PURE__*/React.createElement("div", null, day.ex.map((e, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "card"
+    style: {
+      borderTop: "1px solid " + C.line,
+      padding: "14px 0"
+    }
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-3"
+    className: "flex items-start gap-3"
   }, /*#__PURE__*/React.createElement("button", {
+    className: "check",
+    "data-on": done[key(i)] ? 1 : 0,
     onClick: () => setDone({
       ...done,
       [key(i)]: !done[key(i)]
     }),
-    className: "w-7 h-7 shrink-0 rounded-md border-2 " + (done[key(i)] ? "bg-[#10B981] border-[#10B981]" : "border-slate-600")
-  }, done[key(i)] ? "✓" : ""), /*#__PURE__*/React.createElement("div", {
+    "aria-label": "Hecho: " + e[0]
+  }, "\u2713"), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-semibold " + (done[key(i)] ? "line-through text-slate-500" : "")
+    className: "ttl",
+    style: {
+      color: done[key(i)] ? C.mute : C.bone,
+      textDecoration: done[key(i)] ? "line-through" : "none"
+    }
   }, e[0]), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, e[1], " \xB7 semana pasada: ", prev[key(i)] != null ? prev[key(i)] + " kg" : "—")), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-0.5"
+  }, e[1], " \xB7 semana pasada ", prev[key(i)] != null ? fmt(prev[key(i)]) + " kg" : "—")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn2",
+    style: {
+      minHeight: 34,
+      padding: "0 10px"
+    },
     onClick: () => setW({
       ...w,
       [key(i)]: Math.max(0, wt(i) - 2.5)
     })
   }, "\u2212"), /*#__PURE__*/React.createElement("div", {
-    className: "w-14 text-center font-bold"
-  }, wt(i), /*#__PURE__*/React.createElement("span", {
-    className: "text-xs text-slate-400"
+    className: "num",
+    style: {
+      width: 58,
+      textAlign: "center",
+      fontSize: 18,
+      fontWeight: 600
+    }
+  }, fmt(wt(i)), /*#__PURE__*/React.createElement("span", {
+    className: "small mute"
   }, " kg")), /*#__PURE__*/React.createElement("button", {
     className: "btn2",
+    style: {
+      minHeight: 34,
+      padding: "0 10px"
+    },
     onClick: () => setW({
       ...w,
       [key(i)]: wt(i) + 2.5
     })
   }, "+"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-4 mt-2"
+    className: "flex gap-5 mt-2"
   }, /*#__PURE__*/React.createElement("button", {
-    className: "text-xs text-blue-400",
+    className: "link",
     onClick: () => setOpen(open === key(i) ? null : key(i))
   }, open === key(i) ? "Ocultar técnica" : "Ver técnica"), /*#__PURE__*/React.createElement("button", {
-    className: "text-xs font-semibold text-[#10B981]",
+    className: "link",
+    style: {
+      color: C.sage
+    },
     onClick: () => setVid(e)
-  }, "\u25B6 Ver v\xEDdeo")), open === key(i) && /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-300 mt-1 bg-[#0b1226] rounded-lg p-2"
-  }, e[3]))), /*#__PURE__*/React.createElement("div", {
+  }, "Ver v\xEDdeo")), open === key(i) && /*#__PURE__*/React.createElement("div", {
+    className: "small mt-2"
+  }, e[3])))), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-1"
-  }, "\uD83D\uDCC8 Sobrecarga progresiva"), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400 mb-3"
-  }, "Si completaste todas las series con buena t\xE9cnica, sube +2,5 kg la pr\xF3xima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas."), /*#__PURE__*/React.createElement("button", {
-    className: "btn w-full",
+    className: "ttl"
+  }, "Sobrecarga progresiva"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "Si completaste todas las series con buena t\xE9cnica, sube 2,5 kg la pr\xF3xima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas."), /*#__PURE__*/React.createElement("button", {
+    className: "btn2 mt-3",
     onClick: closeWeek
   }, "Cerrar semana ", week)), vid && /*#__PURE__*/React.createElement(VideoModal, {
     ex: vid,
@@ -1016,13 +1230,13 @@ function Nutrition({
   });
   const goalTxt = (GOALS.find(g => g[0] === profile.goal) || GOALS[0])[1];
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-4"
+    className: "space-y-5"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "card flex items-center gap-4"
+    className: "flex items-center gap-5"
   }, /*#__PURE__*/React.createElement(Ring, {
     v: tot.k,
     max: T.kcal,
-    color: "#3B82F6",
+    color: C.ochre,
     label: Math.round(tot.k),
     sub: "de " + T.kcal + " kcal"
   }), /*#__PURE__*/React.createElement("div", {
@@ -1031,57 +1245,74 @@ function Nutrition({
     label: "Prote\xEDna",
     v: tot.p,
     max: T.prot,
-    color: "#10B981"
+    color: C.sage
   }), /*#__PURE__*/React.createElement(Bar, {
     label: "Carbohidratos",
     v: tot.c,
     max: T.carbs,
-    color: "#3B82F6"
+    color: C.ochre
   }), /*#__PURE__*/React.createElement(Bar, {
     label: "Grasas",
     v: tot.f,
     max: T.fat,
-    color: "#F59E0B"
-  }))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-1"
-  }, "\uD83C\uDF7D\uFE0F Tu reparto de comidas"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-2"
-  }, goalTxt, " \xB7 ", T.kcal, " kcal y ", T.prot, " g de prote\xEDna al d\xEDa"), MEALS.map((m, i) => /*#__PURE__*/React.createElement("div", {
+    color: C.bone
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Reparto de comidas"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-2"
+  }, goalTxt, ". ", T.kcal, " kcal y ", T.prot, " g de prote\xEDna al d\xEDa."), MEALS.map((m, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "py-2 border-b border-[#1e2b4a] last:border-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-between text-sm"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "font-semibold"
-  }, m[0]), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-400"
-  }, Math.round(T.kcal * m[1]), " kcal \xB7 ", Math.round(T.prot * m[1]), " g P")), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, m[2]))), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-500 mt-2"
-  }, "Come esa prote\xEDna en cada comida. El resto de calor\xEDas se reparte entre carbohidratos y grasas.")), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
-  }, "\uD83D\uDCA7 Agua \xB7 ", (day.water / 1000).toFixed(2), " / ", (T.water / 1000).toFixed(1), " L"), /*#__PURE__*/React.createElement("div", {
-    className: "h-2.5 rounded-full bg-[#1e2b4a] mb-3"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "h-2.5 rounded-full bg-[#3B82F6]",
     style: {
+      padding: "10px 0",
+      borderTop: "1px solid " + C.line
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-baseline"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600
+    }
+  }, m[0]), /*#__PURE__*/React.createElement("span", {
+    className: "small mute num"
+  }, Math.round(T.kcal * m[1]), " kcal \xB7 ", Math.round(T.prot * m[1]), " g")), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, m[2]))), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-2"
+  }, "Come esa prote\xEDna en cada comida. El resto de calor\xEDas va a carbohidratos y grasas.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-baseline"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Agua"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute num"
+  }, fmt(day.water / 1000), " / ", (T.water / 1000).toFixed(1), " L")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 3,
+      background: C.line,
+      marginTop: 8,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 3,
       width: Math.min(day.water / T.water * 100, 100) + "%",
+      background: C.ochre,
       transition: "width .4s"
     }
   })), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2"
   }, /*#__PURE__*/React.createElement("button", {
-    className: "btn flex-1",
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => setDay({
       water: day.water + 250
     })
   }, "+250 ml"), /*#__PURE__*/React.createElement("button", {
-    className: "btn flex-1",
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => setDay({
       water: day.water + 500
     })
@@ -1090,22 +1321,22 @@ function Nutrition({
     onClick: () => setDay({
       water: Math.max(0, day.water - 250)
     })
-  }, "\u2212"))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
-  }, "Calculadora r\xE1pida \xB7 toca para a\xF1adir"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-1 gap-2"
-  }, FOODS.map((f, i) => /*#__PURE__*/React.createElement("button", {
+  }, "\u2212"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-1"
+  }, "A\xF1adir r\xE1pido"), FOODS.map((f, i) => /*#__PURE__*/React.createElement("button", {
     key: i,
-    onClick: () => add(f),
-    className: "btn2 flex justify-between text-left text-sm"
-  }, /*#__PURE__*/React.createElement("span", null, f[0]), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-400"
-  }, f[1], " kcal \xB7 ", f[2], "P")))), /*#__PURE__*/React.createElement("div", {
-    className: "font-semibold mt-4 mb-2 text-sm"
-  }, "Alimento personalizado"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-4 gap-2"
+    className: "row",
+    onClick: () => add(f)
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1
+    }
+  }, f[0]), /*#__PURE__*/React.createElement("span", {
+    className: "small mute num"
+  }, f[1], " kcal \xB7 ", f[2], " g"))), /*#__PURE__*/React.createElement("div", {
+    className: "ttl mt-5 mb-1"
+  }, "Alimento propio"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-4 gap-3"
   }, /*#__PURE__*/React.createElement("input", {
     className: "col-span-4",
     placeholder: "Nombre",
@@ -1120,9 +1351,9 @@ function Nutrition({
     inputMode: "decimal",
     placeholder: {
       k: "kcal",
-      p: "Prot",
-      c: "Carb",
-      f: "Gras"
+      p: "prot",
+      c: "carb",
+      f: "gras"
     }[k],
     value: cf[k],
     onChange: e => setCf({
@@ -1130,7 +1361,7 @@ function Nutrition({
       [k]: e.target.value
     })
   }))), /*#__PURE__*/React.createElement("button", {
-    className: "btn w-full mt-2",
+    className: "btn2 mt-4",
     onClick: () => {
       if (!cf.n) return;
       add([cf.n, +cf.k || 0, +cf.p || 0, +cf.c || 0, +cf.f || 0]);
@@ -1142,24 +1373,26 @@ function Nutrition({
         f: ""
       });
     }
-  }, "A\xF1adir")), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
+  }, "A\xF1adir alimento")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-1"
   }, "Registro de hoy"), day.food.length === 0 && /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-500"
-  }, "A\xFAn no has registrado comidas."), day.food.map((f, i) => /*#__PURE__*/React.createElement("div", {
+    className: "small mute py-2"
+  }, "A\xFAn no has registrado nada."), day.food.map((f, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "flex justify-between items-center py-1.5 text-sm border-b border-[#1e2b4a] last:border-0"
-  }, /*#__PURE__*/React.createElement("span", null, f.n), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-400"
-  }, f.k, " kcal \xB7 ", f.p, "P ", /*#__PURE__*/React.createElement("button", {
-    className: "ml-2 text-red-400",
+    className: "row"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1
+    }
+  }, f.n), /*#__PURE__*/React.createElement("span", {
+    className: "small mute num"
+  }, f.k, " kcal \xB7 ", f.p, " g"), /*#__PURE__*/React.createElement("button", {
+    className: "btn-ghost",
     onClick: () => setDay({
       food: day.food.filter((_, j) => j !== i)
     })
-  }, "\u2715"))))), /*#__PURE__*/React.createElement("div", {
-    className: "card text-xs text-slate-400"
+  }, "Quitar")))), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
   }, "Plan de ", plan.length, " d\xEDas: ", plan.map(p => p.n.split(" · ")[1]).join(" · ")));
 }
 function Progress({
@@ -1167,8 +1400,7 @@ function Progress({
   setWeights,
   meas,
   setMeas,
-  profile,
-  T
+  profile
 }) {
   const [nw, setNw] = useState(""),
     [m, setM] = useState({
@@ -1204,24 +1436,22 @@ function Progress({
     wa: "Cintura"
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-4"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
+    className: "space-y-5"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-2"
   }, "Evoluci\xF3n del peso"), /*#__PURE__*/React.createElement(Chart, {
     data: weights
   }), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 mt-2"
+    className: "flex gap-3 mt-2"
   }, /*#__PURE__*/React.createElement("input", {
     type: "number",
     step: "0.1",
     inputMode: "decimal",
-    placeholder: "Peso hoy (kg)",
+    placeholder: "Peso de hoy",
     value: nw,
     onChange: e => setNw(e.target.value)
   }), /*#__PURE__*/React.createElement("button", {
-    className: "btn",
+    className: "btn2",
     onClick: () => {
       if (!+nw) return;
       setWeights([...weights.filter(x => x.d !== today()), {
@@ -1230,32 +1460,60 @@ function Progress({
       }].sort((a, b) => a.d.localeCompare(b.d)));
       setNw("");
     }
-  }, "Guardar"))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
+  }, "Guardar"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Tiempo hasta la meta"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "Est\xE1s en ", fmt(cur), " kg y tu meta es ", profile.target, " kg. A ", fmt(pace), " kg por semana faltan unas ", weeks, " semanas. Fecha aproximada: ", eta, "."), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 mt-4",
+    style: {
+      borderTop: "1px solid " + C.line,
+      borderBottom: "1px solid " + C.line
+    }
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-1"
-  }, "\u23F3 Tiempo hasta la meta"), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400 mb-3"
-  }, "Est\xE1s en ", cur, " kg y tu meta es ", profile.target, " kg. A un ritmo de ", pace, " kg por semana faltan unas ", weeks, " semanas (\u2248 ", eta, ")."), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-3 gap-2 text-center"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold"
-  }, start.w), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "inicio")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold text-[#F59E0B]"
-  }, cur), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "ahora")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-2xl font-bold text-[#10B981]"
-  }, profile.target), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, "meta")))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
+    className: "py-3"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
+    className: "num",
+    style: {
+      fontSize: 24,
+      fontWeight: 700
+    }
+  }, fmt(start.w)), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "inicio")), /*#__PURE__*/React.createElement("div", {
+    className: "py-3",
+    style: {
+      borderLeft: "1px solid " + C.line,
+      paddingLeft: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 24,
+      fontWeight: 700,
+      color: C.ochre
+    }
+  }, fmt(cur)), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "ahora")), /*#__PURE__*/React.createElement("div", {
+    className: "py-3",
+    style: {
+      borderLeft: "1px solid " + C.line,
+      paddingLeft: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "num",
+    style: {
+      fontSize: 24,
+      fontWeight: 700,
+      color: C.sage
+    }
+  }, fmt(profile.target)), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
+  }, "meta")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-2"
   }, "Medidas semanales (cm)"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 gap-2"
+    className: "grid grid-cols-2 gap-x-5"
   }, Object.keys(L).map(k => /*#__PURE__*/React.createElement("input", {
     key: k,
     type: "number",
@@ -1267,7 +1525,7 @@ function Progress({
       [k]: e.target.value
     })
   }))), /*#__PURE__*/React.createElement("button", {
-    className: "btn w-full mt-2",
+    className: "btn2 mt-4",
     onClick: () => {
       if (!Object.values(m).some(Boolean)) return;
       setMeas([...meas, {
@@ -1281,38 +1539,52 @@ function Progress({
         wa: ""
       });
     }
-  }, "Registrar medidas"), /*#__PURE__*/React.createElement("div", {
-    className: "mt-3 overflow-x-auto"
+  }, "Registrar medidas"), meas.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "mt-5 overflow-x-auto"
   }, /*#__PURE__*/React.createElement("table", {
-    className: "w-full text-sm"
+    className: "w-full small"
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
-    className: "text-slate-400 text-left"
-  }, /*#__PURE__*/React.createElement("th", null, "Fecha"), Object.values(L).map(l => /*#__PURE__*/React.createElement("th", {
-    key: l
+    className: "mute text-left"
+  }, /*#__PURE__*/React.createElement("th", {
+    style: {
+      paddingBottom: 6
+    }
+  }, "Fecha"), Object.values(L).map(l => /*#__PURE__*/React.createElement("th", {
+    key: l,
+    style: {
+      paddingBottom: 6
+    }
   }, l)))), /*#__PURE__*/React.createElement("tbody", null, meas.slice(-6).reverse().map((r, i) => /*#__PURE__*/React.createElement("tr", {
     key: i,
-    className: "border-t border-[#1e2b4a]"
+    style: {
+      borderTop: "1px solid " + C.line
+    }
   }, /*#__PURE__*/React.createElement("td", {
-    className: "py-1"
-  }, r.d.slice(5)), /*#__PURE__*/React.createElement("td", null, r.arm || "-"), /*#__PURE__*/React.createElement("td", null, r.sh || "-"), /*#__PURE__*/React.createElement("td", null, r.ch || "-"), /*#__PURE__*/React.createElement("td", null, r.wa || "-"))))))), /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-2"
-  }, "\uD83D\uDCF8 Fotos de progreso mensual"), /*#__PURE__*/React.createElement("input", {
+    style: {
+      padding: "6px 0"
+    }
+  }, r.d.slice(5)), /*#__PURE__*/React.createElement("td", null, r.arm || "—"), /*#__PURE__*/React.createElement("td", null, r.sh || "—"), /*#__PURE__*/React.createElement("td", null, r.ch || "—"), /*#__PURE__*/React.createElement("td", null, r.wa || "—"))))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-2"
+  }, "Fotos de progreso"), /*#__PURE__*/React.createElement("input", {
     type: "file",
     accept: "image/*",
     onChange: pick
   }), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-500 mt-1"
+    className: "small mute mt-2"
   }, "Las fotos solo se guardan mientras esta pesta\xF1a est\xE9 abierta."), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-3 gap-2 mt-2"
+    className: "grid grid-cols-3 gap-2 mt-3"
   }, photos.map((p, i) => /*#__PURE__*/React.createElement("div", {
     key: i
   }, /*#__PURE__*/React.createElement("img", {
     src: p.src,
-    className: "rounded-lg aspect-[3/4] object-cover w-full"
+    alt: "Foto del " + p.d,
+    className: "w-full",
+    style: {
+      aspectRatio: "3 / 4",
+      objectFit: "cover"
+    }
   }), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-center text-slate-400"
+    className: "small mute mt-1"
   }, p.d))))));
 }
 function Backup() {
@@ -1357,7 +1629,7 @@ function Backup() {
         keys,
         d
       });
-      setMsg("Copia de " + (o.fecha || "fecha desconocida") + " con " + keys.length + " bloques de datos. Pulsa el botón rojo si es la correcta.");
+      setMsg("Copia de " + (o.fecha || "fecha desconocida") + " con " + keys.length + " bloques de datos. Pulsa Reemplazar si es la correcta.");
     } catch (e) {
       setMsg("No se pudo leer el texto. Revisa que esté completo.");
     }
@@ -1373,19 +1645,23 @@ function Backup() {
       setMsg("No se pudieron guardar los datos.");
     }
   };
-  return /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-1"
-  }, "\uD83D\uDCBE Copia de seguridad"), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400 mb-3"
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Copia de seguridad"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
   }, "Tus datos solo est\xE1n en este m\xF3vil. Haz una copia antes de desinstalar la app o de cambiar de tel\xE9fono."), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2"
+    className: "flex gap-2 mt-3"
   }, /*#__PURE__*/React.createElement("button", {
-    className: "btn flex-1",
+    className: "btn",
+    style: {
+      flex: 1
+    },
     onClick: copy
-  }, "Copiar copia"), /*#__PURE__*/React.createElement("button", {
-    className: "btn2 flex-1",
+  }, "Copiar"), /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => {
       setTxt(snapshot());
       setMode(mode === "exporto" ? null : "exporto");
@@ -1403,7 +1679,10 @@ function Backup() {
   }, "Restaurar una copia"), mode === "exporto" && /*#__PURE__*/React.createElement("textarea", {
     readOnly: true,
     value: txt,
-    className: "w-full mt-2 h-32"
+    className: "mt-3",
+    style: {
+      height: 120
+    }
   }), mode === "importa" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("textarea", {
     value: txt,
     onChange: e => {
@@ -1412,18 +1691,33 @@ function Backup() {
       setMsg("");
     },
     placeholder: "Pega aqu\xED el texto de tu copia",
-    className: "w-full mt-2 h-32"
-  }), /*#__PURE__*/React.createElement("button", {
-    className: "btn w-full mt-2",
-    onClick: check
-  }, "Comprobar copia"), pending && /*#__PURE__*/React.createElement("button", {
-    className: "btn w-full mt-2",
+    className: "mt-3",
     style: {
-      background: "#DC2626"
+      height: 120
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mt-3"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      flex: 1
+    },
+    onClick: check
+  }, "Comprobar"), pending && /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    style: {
+      flex: 1,
+      background: "#B4462F",
+      borderColor: "#B4462F",
+      color: "#FBEDE7"
     },
     onClick: restore
-  }, "Reemplazar mis datos")), msg && /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-300 mt-2"
+  }, "Reemplazar"))), msg && /*#__PURE__*/React.createElement("div", {
+    className: "small mt-2",
+    style: {
+      color: C.bone,
+      opacity: .8
+    }
   }, msg));
 }
 function Guide({
@@ -1432,26 +1726,42 @@ function Guide({
 }) {
   const [o, setO] = useState(0);
   return /*#__PURE__*/React.createElement("div", {
-    className: "space-y-3"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "card"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "font-bold mb-1"
-  }, "Tu perfil"), /*#__PURE__*/React.createElement("div", {
-    className: "text-sm text-slate-400"
-  }, (GOALS.find(g => g[0] === profile.goal) || GOALS[0])[1], " \xB7 ", profile.days, " d\xEDas \xB7 ", profile.place === "home" ? "casa" : "gimnasio", " \xB7 ", profile.level), /*#__PURE__*/React.createElement("button", {
-    className: "btn2 w-full mt-2",
+    className: "space-y-5"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl"
+  }, "Tu perfil"), "        ", /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, (GOALS.find(g => g[0] === profile.goal) || GOALS[0])[1], ". ", profile.days, " d\xEDas en ", profile.place === "home" ? "casa" : "el gimnasio", ". Nivel ", profile.level, "."), /*#__PURE__*/React.createElement("button", {
+    className: "btn2 mt-3",
     onClick: onEdit
-  }, "Cambiar mis datos y recalcular el plan")), /*#__PURE__*/React.createElement(Backup, null), GUIDE.map((g, i) => /*#__PURE__*/React.createElement("div", {
+  }, "Cambiar mis datos")), /*#__PURE__*/React.createElement(Backup, null), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "ttl mb-1"
+  }, "Gu\xEDa"), GUIDE.map((g, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    className: "card"
+    style: {
+      borderTop: "1px solid " + C.line
+    }
   }, /*#__PURE__*/React.createElement("button", {
-    className: "w-full text-left font-bold flex justify-between",
+    className: "row",
+    style: {
+      justifyContent: "space-between"
+    },
     onClick: () => setO(o === i ? -1 : i)
-  }, /*#__PURE__*/React.createElement("span", null, g[0]), /*#__PURE__*/React.createElement("span", null, o === i ? "−" : "+")), o === i && /*#__PURE__*/React.createElement("p", {
-    className: "text-sm text-slate-300 mt-2 leading-relaxed"
-  }, g[1]))), /*#__PURE__*/React.createElement("div", {
-    className: "card text-xs text-slate-500"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 600,
+      textAlign: "left"
+    }
+  }, g[0]), /*#__PURE__*/React.createElement("span", {
+    className: "mute"
+  }, o === i ? "−" : "+")), o === i && /*#__PURE__*/React.createElement("p", {
+    className: "small",
+    style: {
+      margin: "0 0 14px",
+      opacity: .85
+    }
+  }, g[1])))), /*#__PURE__*/React.createElement("div", {
+    className: "small mute"
   }, "Esta app es orientativa y no sustituye el consejo de un m\xE9dico o dietista. Consulta con un profesional si tienes dudas de salud."));
 }
 function App() {
@@ -1511,24 +1821,29 @@ function App() {
   return /*#__PURE__*/React.createElement("div", {
     className: "max-w-md mx-auto min-h-screen pb-24"
   }, /*#__PURE__*/React.createElement("header", {
-    className: "px-4 pt-4 pb-3 sticky top-0 z-10 flex items-center justify-between",
+    className: "px-4 pt-4 pb-3 sticky top-0 z-10 flex items-end justify-between",
     style: {
-      background: "#0F172A"
+      background: "var(--ink)",
+      borderBottom: "1px solid " + C.line
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "disp text-3xl font-extrabold tracking-tight"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[#3B82F6]"
-  }, "GlowUp"), " ", /*#__PURE__*/React.createElement("span", {
-    className: "text-[#10B981]"
+    className: "hd"
+  }, "GlowUp ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: C.ochre
+    }
   }, "23")), /*#__PURE__*/React.createElement("div", {
-    className: "text-xs text-slate-400"
-  }, profile.name ? profile.name + " · " : "", (profile.height / 100).toFixed(2), " m \xB7 ", profile.weight, " kg")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setEdit(true),
-    className: "w-9 h-9 rounded-full bg-[#1e2b4a] text-lg",
-    "aria-label": "Perfil"
-  }, "\u2699\uFE0F")), /*#__PURE__*/React.createElement("main", {
-    className: "px-4 mt-2"
+    className: "small mute mt-1"
+  }, (profile.height / 100).toFixed(2), " m, ", profile.weight, " kg")), /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      minHeight: 34,
+      padding: "0 12px",
+      fontSize: 13
+    },
+    onClick: () => setEdit(true)
+  }, "Perfil")), /*#__PURE__*/React.createElement("main", {
+    className: "px-4 mt-5"
   }, tab === "home" && /*#__PURE__*/React.createElement(Dashboard, {
     profile: profile,
     T: T,
@@ -1556,27 +1871,17 @@ function App() {
     setWeights: setWeights,
     meas: meas,
     setMeas: setMeas,
-    profile: profile,
-    T: T
+    profile: profile
   }), tab === "guide" && /*#__PURE__*/React.createElement(Guide, {
     profile: profile,
     onEdit: () => setEdit(true)
   })), /*#__PURE__*/React.createElement("nav", {
-    className: "fixed bottom-0 inset-x-0 border-t border-[#1e2b4a]",
-    style: {
-      background: "#0b1226",
-      paddingBottom: "env(safe-area-inset-bottom,0px)"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "max-w-md mx-auto flex"
-  }, tabs.map(t => /*#__PURE__*/React.createElement("button", {
+    className: "tabbar"
+  }, /*#__PURE__*/React.createElement("div", null, tabs.map(t => /*#__PURE__*/React.createElement("button", {
     key: t[0],
-    onClick: () => setTab(t[0]),
-    className: "flex-1 py-2.5 text-center " + (tab === t[0] ? "text-[#3B82F6]" : "text-slate-500")
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "h-0.5 mb-2 " + (tab === t[0] ? "bg-[#3B82F6]" : "bg-transparent")
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "disp text-base font-semibold tracking-wide"
-  }, t[1]))))));
+    className: "tab",
+    "data-on": tab === t[0] ? 1 : 0,
+    onClick: () => setTab(t[0])
+  }, t[1])))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(App, null));

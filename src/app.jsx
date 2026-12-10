@@ -1,12 +1,14 @@
 const {useState,useEffect}=React;
 const today=()=>new Date().toISOString().slice(0,10);
+const C={ochre:"#E0A34A",sage:"#8FAF95",bone:"#F0E7D8",line:"#3A3228",mute:"#A79A86"};
+const fmt=n=>(Math.round(n*10)/10).toString().replace(".",",");
 function useLS(k,d){
   const [v,setV]=useState(()=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}});
   useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},[v]);
   return [v,setV];
 }
 
-/* ---------- biblioteca de ejercicios (g=grupal, p=dónde, v=vídeo, w=peso inicial, c=técnica) ---------- */
+/* ---------- biblioteca de ejercicios (g=grupo, p=dónde, v=vídeo, w=peso inicial, c=técnica) ---------- */
 const LIB=[
  {n:"Press banca con mancuernas",g:"pecho",p:"gym",v:"jrDDz7x1Dpo",w:16,c:"Escápulas atrás y abajo, codos a 45°, baja controlado 2s."},
  {n:"Press inclinado mancuernas",g:"pecho",p:"gym",v:"qhKStczz27Q",w:14,c:"Banco a 30°, mismo control que el press plano."},
@@ -35,7 +37,6 @@ const LIB=[
  {n:"Crunch en polea",g:"core",p:"gym",v:"ui3iEsYbXtI",w:20,c:"Redondea la columna, no tires con los brazos."}
 ];
 
-/* ---------- repartos por días de entreno ---------- */
 const SPLITS={
  2:[{n:"Full body A",g:["pecho","espalda","cuádriceps","hombro","core"]},
     {n:"Full body B",g:["femoral","glúteo","espalda","pecho","bíceps","tríceps"]}],
@@ -67,11 +68,11 @@ const MEALS=[["Desayuno",0.25,"Avena o pan + huevos/tortilla + fruta"],["Comida"
 
 const FOODS=[["Pechuga de pollo 150g",250,46,0,5],["Huevos ×3",215,19,1,15],["Atún al natural 1 lata",120,26,0,1],["Queso batido 0% 250g",175,31,10,1],["Lentejas cocidas 200g",230,18,40,1],["Arroz cocido 200g",260,5,57,0],["Avena 60g",230,8,40,4],["Plátano",105,1,27,0],["Aceite de oliva 1 cda",120,0,0,14]];
 const GUIDE=[
- ["🏋️ ¿Qué es la sobrecarga progresiva?","Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: +1-2 reps, +2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."],
- ["🍗 Cómo contar proteína fácilmente","Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo ≈ 45 g, 3 huevos ≈ 19 g, 1 lata de atún ≈ 26 g, 250 g de queso batido ≈ 30 g. Repite 3-4 comidas base y el conteo se vuelve automático."],
- ["😴 Importancia del sueño","Dormir menos de 6 h reduce la testosterona, la recuperación y aumenta el hambre. Apunta a 7-9 h, con horarios regulares, sin pantallas 1 h antes y habitación oscura y fresca. Es tan importante como entrenar."],
- ["🏃 Cardio y pesas","Las pesas son la base: construyen músculo y suben tu gasto en reposo. El cardio suma (8-10 mil pasos al día, 2 sesiones suaves por semana), pero no sustituye a la fuerza. No se puede 'quemar grasa localizada': el déficit calórico decide."],
- ["📉 Por qué el peso no baja todos los días","El agua, la sal y la digestión cambian el peso 1-2 kg de un día a otro. Mide siempre en las mismas condiciones: en ayunas, después del baño y sin ropa. Mira la media de la semana, no el dato de un día."]
+ ["¿Qué es la sobrecarga progresiva?","Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: una o dos repeticiones, 2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."],
+ ["Cómo contar proteína fácilmente","Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo son unos 45 g, 3 huevos unos 19 g, una lata de atún unos 26 g, 250 g de queso batido unos 30 g. Repite tres o cuatro comidas base y el conteo se vuelve automático."],
+ ["Sueño y recuperación","Dormir menos de 6 h reduce la testosterona, la recuperación y aumenta el hambre. Apunta a 7-9 h, con horarios regulares, sin pantallas 1 h antes y habitación oscura y fresca. Es tan importante como entrenar."],
+ ["Cardio y pesas","Las pesas son la base: construyen músculo y suben tu gasto en reposo. El cardio suma (8-10 mil pasos al día, dos sesiones suaves por semana), pero no sustituye a la fuerza. No se puede quemar grasa localizada: el déficit calórico decide."],
+ ["Por qué el peso no baja todos los días","El agua, la sal y la digestión cambian el peso 1-2 kg de un día a otro. Mide siempre en las mismas condiciones: en ayunas, después del baño y sin ropa. Mira la media de la semana, no el dato de un día."]
 ];
 const QUOTES=["La disciplina vence a la motivación.","1% mejor cada día.","Tu yo de dentro de 12 meses te lo agradecerá.","No tienes que ser extremo, solo constante.","Hoy suma. Mañana se nota."];
 
@@ -109,39 +110,50 @@ function buildPlan(p){
   }));
 }
 
-/* ---------- piezas de interfaz ---------- */
-function Ring({v,max,size=130,color="#3B82F6",label,sub}){
-  const r=size/2-10,c=2*Math.PI*r,p=Math.min(v/max,1);
+/* ---------- piezas ---------- */
+function Ring({v,max,size=118,color,label,sub}){
+  const r=size/2-5,c=2*Math.PI*r,p=Math.min(v/max,1);
   return <div className="relative" style={{width:size,height:size}}>
-    <svg width={size} height={size} className="-rotate-90"><circle cx={size/2} cy={size/2} r={r} stroke="#1e2b4a" strokeWidth="10" fill="none"/><circle cx={size/2} cy={size/2} r={r} stroke={color} strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c*(1-p)} style={{transition:"all .5s"}}/></svg>
-    <div className="absolute inset-0 flex flex-col items-center justify-center"><div className="disp text-2xl font-bold">{label}</div><div className="text-xs text-slate-400">{sub}</div></div>
+    <svg width={size} height={size} className="-rotate-90" aria-hidden="true"><circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.line} strokeWidth="4"/><circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="4" strokeDasharray={c} strokeDashoffset={c*(1-p)} style={{transition:"stroke-dashoffset .5s"}}/></svg>
+    <div className="absolute inset-0 flex flex-col items-center justify-center"><div className="num" style={{fontSize:26,fontWeight:700}}>{label}</div><div className="small mute">{sub}</div></div>
   </div>;
 }
 function Bar({label,v,max,color,unit="g"}){
-  return <div className="mb-3"><div className="flex justify-between text-sm mb-1"><span>{label}</span><span className="text-slate-400">{Math.round(v)}/{max}{unit}</span></div>
-  <div className="h-2.5 rounded-full bg-[#1e2b4a]"><div className="h-2.5 rounded-full" style={{width:Math.min(v/max*100,100)+"%",background:color,transition:"width .4s"}}/></div></div>;
+  return <div className="mb-3 last:mb-0">
+    <div className="flex justify-between items-baseline"><span className="small">{label}</span><span className="small mute num">{Math.round(v)} / {max} {unit}</span></div>
+    <div style={{height:2,background:C.line,marginTop:6}}><div style={{height:2,width:Math.min(v/max*100,100)+"%",background:color,transition:"width .4s"}}/></div>
+  </div>;
 }
-function Chip({active,onClick,title,sub}){
-  return <button onClick={onClick} className={"w-full text-left px-4 py-3 rounded-lg border mb-2 "+(active?"border-[#3B82F6] bg-[#3B82F6]/15":"border-[#243457] bg-[#16213B]")}>
-    <div className="font-semibold">{title}</div>{sub&&<div className="text-xs text-slate-400 mt-0.5">{sub}</div>}
-  </button>;
+function Opt({on,onClick,title,sub}){
+  return <button className="opt" data-on={on?1:0} onClick={onClick}><div className="t">{title}</div>{sub&&<div className="d">{sub}</div>}</button>;
 }
 function Tape({w,start,target}){
-  const W=320,p=12,lo=Math.min(start,target)-1,hi=Math.max(start,target)+1,x=v=>p+(hi-v)/(hi-lo)*(W-2*p);
+  const W=320,p=14,lo=Math.min(start,target)-1,hi=Math.max(start,target)+1,x=v=>p+(hi-v)/(hi-lo)*(W-2*p);
   const t=[];const step=(hi-lo)>6?2:1;
-  for(let v=Math.ceil(lo);v<=hi;v+=step)t.push(<g key={v}><line x1={x(v)} x2={x(v)} y1="16" y2="34" stroke="#94a3b8" strokeWidth="1.5"/><text x={x(v)} y="48" fontSize="11" fill="#94a3b8" textAnchor="middle">{v}</text></g>);
+  for(let v=Math.ceil(lo);v<=hi;v+=step)t.push(<g key={v}><line x1={x(v)} x2={x(v)} y1="33" y2="42" stroke={C.line} strokeWidth="1"/><text x={x(v)} y="55" fontSize="10" fill={C.mute} textAnchor="middle">{v}</text></g>);
   const c=Math.max(lo,Math.min(hi,w));
-  return <svg viewBox="0 0 320 56" className="w-full"><rect x={Math.min(x(target+1),x(target-1))} y="12" width={Math.abs(x(target-1)-x(target+1))} height="24" fill="#10B981" opacity=".2"/>{t}<line x1={x(c)} x2={x(c)} y1="6" y2="36" stroke="#F59E0B" strokeWidth="2.5" style={{transition:"all .5s"}}/><circle cx={x(c)} cy="6" r="4" fill="#F59E0B"/></svg>;
+  const gx=Math.min(x(target-1),x(target+1)),gw=Math.abs(x(target-1)-x(target+1));
+  return <svg viewBox="0 0 320 61" className="w-full" aria-hidden="true">
+    <line x1={p} y1="42" x2={W-p} y2="42" stroke={C.line} strokeWidth="1"/>
+    <rect x={gx} y="32" width={gw} height="10" fill={C.sage} opacity=".22"/>
+    <line x1={gx} y1="32" x2={gx+gw} y2="32" stroke={C.sage} strokeWidth="1"/>
+    {t}
+    <line x1={x(c)} x2={x(c)} y1="6" y2="42" stroke={C.ochre} strokeWidth="2" style={{transition:"all .5s"}}/>
+    <circle cx={x(c)} cy="6" r="2.5" fill={C.ochre}/>
+  </svg>;
 }
 function Chart({data}){
-  if(data.length<2)return <div className="text-sm text-slate-500 py-8 text-center">Añade al menos 2 pesos para ver la gráfica.</div>;
-  const W=320,H=140,p=24,ws=data.map(d=>d.w),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1;
+  if(data.length<2)return <div className="small mute py-6">Añade al menos dos pesos para ver la gráfica.</div>;
+  const W=320,H=132,p=22,ws=data.map(d=>d.w),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1;
   const pts=data.map((d,i)=>[p+i*(W-2*p)/(data.length-1),H-p-(d.w-mn)/(mx-mn)*(H-2*p)]);
-  return <svg viewBox={"0 0 "+W+" "+H} className="w-full"><polyline fill="none" stroke="#3B82F6" strokeWidth="2.5" points={pts.map(q=>q.join(",")).join(" ")}/>
-    {pts.map((q,i)=><g key={i}><circle cx={q[0]} cy={q[1]} r="4" fill="#10B981"/><text x={q[0]} y={q[1]-8} fontSize="10" fill="#94a3b8" textAnchor="middle">{data[i].w}</text></g>)}</svg>;
+  return <svg viewBox={"0 0 "+W+" "+H} className="w-full" aria-hidden="true">
+    <line x1="0" y1={H-p} x2={W} y2={H-p} stroke={C.line} strokeWidth="1"/>
+    <polyline fill="none" stroke={C.ochre} strokeWidth="2" points={pts.map(q=>q.join(",")).join(" ")}/>
+    {pts.map((q,i)=><g key={i}><circle cx={q[0]} cy={q[1]} r="3" fill={C.bone}/><text x={q[0]} y={q[1]-9} fontSize="10" fill={C.mute} textAnchor="middle">{fmt(data[i].w)}</text></g>)}
+  </svg>;
 }
 
-/* ---------- cuestionario inicial ---------- */
+/* ---------- cuestionario ---------- */
 const EMPTY={name:"",sex:"m",age:23,height:180,weight:83,target:79,goal:"deficit",activity:1.55,place:"gym",days:4,level:"principiante"};
 function Onboarding({initial,edit,onDone,onCancel}){
   const [s,setS]=useState(0);
@@ -151,53 +163,58 @@ function Onboarding({initial,edit,onDone,onCancel}){
   const next=()=>setS(Math.min(steps-1,s+1));
   const num=k=>v=>set(k,Math.max(0,+v||0));
   return <div className="max-w-md mx-auto min-h-screen px-4 pt-6 pb-10">
-    <div className="disp text-3xl font-extrabold"><span className="text-[#3B82F6]">GlowUp</span> <span className="text-[#10B981]">23</span></div>
-    <div className="text-xs text-slate-400 mb-4">{edit?"Edita tus datos":"2 minutos y tu plan está listo"}</div>
-    <div className="flex gap-1 mb-5">{Array.from({length:steps}).map((_,i)=><div key={i} className={"h-1 flex-1 rounded "+(i<=s?"bg-[#3B82F6]":"bg-[#1e2b4a]")}/>)}</div>
+    <div className="hd">GlowUp <span style={{color:C.ochre}}>23</span></div>
+    <div className="small mute mt-1">{edit?"Edita tus datos":"2 minutos y tu plan está listo"}</div>
+    <div className="flex gap-1.5 mt-4 mb-7">{Array.from({length:steps}).map((_,i)=><div key={i} style={{flex:1,height:2,background:i<=s?C.ochre:C.line}}/>)}</div>
 
-    {s===0&&<div><div className="disp text-2xl font-bold mb-1">¿Cómo te llamas?</div><div className="text-sm text-slate-400 mb-3">Solo para saludarte dentro de la app.</div>
+    {s===0&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>¿Cómo te llamas?</div><div className="small mute mt-1 mb-5">Solo para saludarte dentro de la app.</div>
       <input placeholder="Tu nombre" value={f.name} onChange={e=>set("name",e.target.value)}/>
-      <div className="font-semibold mt-4 mb-2">Sexo</div>
-      <Chip active={f.sex==="m"} onClick={()=>set("sex","m")} title="Hombre"/>
-      <Chip active={f.sex==="f"} onClick={()=>set("sex","f")} title="Mujer"/></div>}
+      <div className="small mute mt-6 mb-2">Sexo</div>
+      <Opt on={f.sex==="m"} onClick={()=>set("sex","m")} title="Hombre"/>
+      <Opt on={f.sex==="f"} onClick={()=>set("sex","f")} title="Mujer"/></div>}
 
-    {s===1&&<div><div className="disp text-2xl font-bold mb-3">Edad y altura</div>
-      <div className="grid grid-cols-2 gap-3"><div><div className="text-xs text-slate-400 mb-1">Edad (años)</div><input type="number" inputMode="numeric" value={f.age} onChange={e=>num("age")(e.target.value)}/></div>
-      <div><div className="text-xs text-slate-400 mb-1">Altura (cm)</div><input type="number" inputMode="numeric" value={f.height} onChange={e=>num("height")(e.target.value)}/></div></div>
-      <div className="text-xs text-slate-500 mt-3">Ejemplo: 180 cm. Lo necesito para calcular tus calorías.</div></div>}
+    {s===1&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>Edad y altura</div><div className="small mute mt-1 mb-5">Con esto calculo tu gasto diario.</div>
+      <div className="grid grid-cols-2 gap-5">
+        <div><div className="small mute mb-1">Edad (años)</div><input type="number" inputMode="numeric" value={f.age} onChange={e=>num("age")(e.target.value)}/></div>
+        <div><div className="small mute mb-1">Altura (cm)</div><input type="number" inputMode="numeric" value={f.height} onChange={e=>num("height")(e.target.value)}/></div>
+      </div></div>}
 
-    {s===2&&<div><div className="disp text-2xl font-bold mb-3">Tu peso</div>
-      <div className="grid grid-cols-2 gap-3"><div><div className="text-xs text-slate-400 mb-1">Peso actual (kg)</div><input type="number" step="0.1" inputMode="decimal" value={f.weight} onChange={e=>num("weight")(e.target.value)}/></div>
-      <div><div className="text-xs text-slate-400 mb-1">Peso objetivo (kg)</div><input type="number" step="0.1" inputMode="decimal" value={f.target} onChange={e=>num("target")(e.target.value)}/></div></div></div>}
+    {s===2&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>Tu peso</div><div className="small mute mt-1 mb-5">El objetivo marca el final del camino.</div>
+      <div className="grid grid-cols-2 gap-5">
+        <div><div className="small mute mb-1">Peso actual (kg)</div><input type="number" step="0.1" inputMode="decimal" value={f.weight} onChange={e=>num("weight")(e.target.value)}/></div>
+        <div><div className="small mute mb-1">Peso objetivo (kg)</div><input type="number" step="0.1" inputMode="decimal" value={f.target} onChange={e=>num("target")(e.target.value)}/></div>
+      </div></div>}
 
-    {s===3&&<div><div className="disp text-2xl font-bold mb-3">¿Qué quieres conseguir?</div>
-      {GOALS.map(g=><Chip key={g[0]} active={f.goal===g[0]} onClick={()=>set("goal",g[0])} title={g[1]} sub={g[2]}/>)}</div>}
+    {s===3&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>¿Qué quieres conseguir?</div><div className="small mute mt-1 mb-4">Puedes cambiarlo más adelante.</div>
+      <div className="mt-3">{GOALS.map(g=><Opt key={g[0]} on={f.goal===g[0]} onClick={()=>set("goal",g[0])} title={g[1]} sub={g[2]}/>)}</div></div>}
 
-    {s===4&&<div><div className="disp text-2xl font-bold mb-3">¿Cuánto te mueves al día?</div>
-      {ACTS.map(a=><Chip key={a[0]} active={+f.activity===a[0]} onClick={()=>set("activity",a[0])} title={a[1]} sub={a[2]}/>)}</div>}
+    {s===4&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>¿Cuánto te mueves al día?</div><div className="small mute mt-1 mb-5">Cuenta el trabajo y el deporte.</div>
+      {ACTS.map(a=><Opt key={a[0]} on={+f.activity===a[0]} onClick={()=>set("activity",a[0])} title={a[1]} sub={a[2]}/>)}</div>}
 
-    {s===5&&<div><div className="disp text-2xl font-bold mb-3">¿Cuántos días entrenas por semana?</div>
-      <div className="grid grid-cols-5 gap-2 mb-4">{[2,3,4,5,6].map(d=><button key={d} onClick={()=>set("days",d)} className={"rounded-lg py-3 disp text-xl font-bold "+(+f.days===d?"bg-[#3B82F6]":"bg-[#1e2b4a]")}>{d}</button>)}</div>
-      <div className="disp text-2xl font-bold mb-3">¿Dónde entrenas?</div>
-      {PLACES.map(p=><Chip key={p[0]} active={f.place===p[0]} onClick={()=>set("place",p[0])} title={p[1]} sub={p[2]}/>)}</div>}
+    {s===5&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>¿Cuántos días entrenas?</div><div className="small mute mt-1 mb-5">Elige un número que puedas mantener.</div>
+      <div className="flex gap-2 mb-7">{[2,3,4,5,6].map(d=><button key={d} className="seg" data-on={+f.days===d?1:0} onClick={()=>set("days",d)}>{d}</button>)}</div>
+      <div className="disp" style={{fontSize:22,fontWeight:700}}>¿Dónde entrenas?</div>
+      <div className="mt-3">{PLACES.map(p=><Opt key={p[0]} on={f.place===p[0]} onClick={()=>set("place",p[0])} title={p[1]} sub={p[2]}/>)}</div></div>}
 
-    {s===6&&<div><div className="disp text-2xl font-bold mb-3">Tu experiencia</div>
-      {LEVELS.map(l=><Chip key={l[0]} active={f.level===l[0]} onClick={()=>set("level",l[0])} title={l[1]} sub={l[2]}/>)}</div>}
+    {s===6&&<div><div className="disp" style={{fontSize:26,fontWeight:700}}>Tu experiencia</div><div className="small mute mt-1 mb-5">Ajusta el volumen, no el esfuerzo.</div>
+      {LEVELS.map(l=><Opt key={l[0]} on={f.level===l[0]} onClick={()=>set("level",l[0])} title={l[1]} sub={l[2]}/>)}</div>}
 
-    {s===7&&<div><div className="disp text-2xl font-bold mb-1">Tu plan está listo{f.name?", "+f.name:""}</div><div className="text-sm text-slate-400 mb-3">Puedes cambiar estos datos cuando quieras.</div>
-      <div className="card mb-3"><div className="font-bold mb-2">🍽️ Dieta diaria</div>
-        <div className="disp text-5xl font-extrabold text-[#3B82F6]">{T.kcal}<span className="text-lg text-slate-400 ml-1">kcal</span></div>
-        <div className="grid grid-cols-3 gap-2 mt-2 text-center text-sm"><div><div className="disp text-xl font-bold text-[#10B981]">{T.prot}g</div><div className="text-xs text-slate-400">proteína</div></div><div><div className="disp text-xl font-bold text-[#3B82F6]">{T.carbs}g</div><div className="text-xs text-slate-400">carbos</div></div><div><div className="disp text-xl font-bold text-[#F59E0B]">{T.fat}g</div><div className="text-xs text-slate-400">grasas</div></div></div>
-        <div className="text-xs text-slate-400 mt-2">Agua: {(T.water/1000).toFixed(1)} L · Gasto estimado: {T.tdee} kcal</div></div>
-      <div className="card"><div className="font-bold mb-2">🏋️ Entrenamiento · {f.days} días</div>
-        {plan.map((d,i)=><div key={i} className="text-sm py-1 border-b border-[#1e2b4a] last:border-0 flex justify-between"><span>{d.n}</span><span className="text-slate-400">{d.ex.length} ej.</span></div>)}</div></div>}
+    {s===7&&<div><div className="disp" style={{fontSize:28,fontWeight:700}}>Tu plan está listo{f.name?", "+f.name:""}</div>
+      <div className="small mute mt-1 mb-4">Puedes cambiar estos datos cuando quieras.</div>
+      <div className="card"><div className="ttl">Dieta diaria</div>
+        <div className="num" style={{fontSize:54,fontWeight:800,marginTop:8}}>{T.kcal}<span className="disp" style={{fontSize:17,color:C.mute,marginLeft:6}}>kcal</span></div>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <div><div className="num" style={{fontSize:22,fontWeight:700,color:C.sage}}>{T.prot} g</div><div className="small mute">proteína</div></div>
+          <div><div className="num" style={{fontSize:22,fontWeight:700}}>{T.carbs} g</div><div className="small mute">carbos</div></div>
+          <div><div className="num" style={{fontSize:22,fontWeight:700}}>{T.fat} g</div><div className="small mute">grasas</div></div>
+        </div>
+        <div className="small mute mt-4">Agua {(T.water/1000).toFixed(1).replace(".",",")} L. Gasto estimado {T.tdee} kcal.</div></div>
+      <div className="card"><div className="ttl">Entrenamiento, {f.days} días</div>
+        <div className="mt-2">{plan.map((d,i)=><div key={i} className="flex justify-between small" style={{padding:"7px 0",borderBottom:i<plan.length-1?"1px solid "+C.line:"none"}}><span>{d.n}</span><span className="mute">{d.ex.length} ejercicios</span></div>)}</div></div></div>}
 
-    <div className="flex gap-2 mt-6">
-      {s>0&&<button className="btn2 flex-1" onClick={()=>setS(s-1)}>Atrás</button>}
-      {s<steps-1?<button className="btn flex-1" onClick={next}>Continuar</button>:<button className="btn flex-1" onClick={()=>onDone(f)}>Empezar</button>}
-    </div>
-    {edit&&<button className="w-full mt-4 text-xs text-slate-400" onClick={onCancel}>Cancelar sin guardar</button>}
-    <div className="text-xs text-slate-600 mt-4 text-center">Datos solo en tu móvil. No se envían a ningún servidor.</div>
+    <div className="flex gap-2 mt-8">{s>0&&<button className="btn2" style={{flex:1}} onClick={()=>setS(s-1)}>Atrás</button>}{s<steps-1?<button className="btn" style={{flex:2}} onClick={next}>Continuar</button>:<button className="btn" style={{flex:2}} onClick={()=>onDone(f)}>Empezar</button>}</div>
+    {edit&&<button className="btn-ghost mt-4" onClick={onCancel}>Cancelar sin guardar</button>}
+    <div className="small mute mt-6">Tus datos se quedan en este móvil. No se envían a ningún servidor.</div>
   </div>;
 }
 
@@ -209,19 +226,28 @@ function Dashboard({profile,T,day,setDay,streak,weights,markDone,doneToday,plan}
   const total=start-profile.target;
   const pct=total===0?100:Math.max(0,Math.min(100,(start-w)/total*100));
   const goalTxt=(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1];
-  const items=[["🏋️ Entrenamiento: "+plan[0].n,day.train,()=>setDay({train:!day.train})],["🍗 Proteína restante: "+Math.max(0,T.prot-Math.round(prot))+" g",prot>=T.prot,()=>{}],["💧 Agua: "+(day.water/1000).toFixed(2)+" / "+(T.water/1000).toFixed(1)+" L",day.water>=T.water,()=>{}],["😴 Descanso (7-9 h)",day.sleep,()=>setDay({sleep:!day.sleep})]];
+  const items=[[plan[0].n,day.train,()=>setDay({train:!day.train})],["Proteína restante "+Math.max(0,T.prot-Math.round(prot))+" g",prot>=T.prot,()=>{}],["Agua "+fmt(day.water/1000)+" de "+(T.water/1000).toFixed(1)+" L",day.water>=T.water,()=>{}],["Descanso de 7 a 9 h",day.sleep,()=>setDay({sleep:!day.sleep})]];
   const n=items.filter(i=>i[1]).length;
-  return <div className="space-y-4">
-    <section className="pt-1 pb-2"><div className="text-sm text-slate-400">{profile.name?("Hola, "+profile.name+" · "):""}{goalTxt}</div>
-      <div className="disp text-7xl leading-none font-extrabold">{w}<span className="text-2xl text-slate-400 ml-1">kg</span></div>
-      <div className="text-sm text-slate-400 mt-2">{profile.age} años · {(profile.height/100).toFixed(2)} m · meta {profile.target} kg. Llevas el {Math.round(pct)}% del camino.</div>
-      <div className="mt-3"><Tape w={w} start={start} target={profile.target}/></div></section>
-    <div className="grid grid-cols-2 border-y border-[#243457] py-3 text-center"><div><div className="disp text-5xl font-bold text-[#F59E0B]">{streak}</div><div className="text-xs text-slate-400">días de racha</div></div><div className="border-l border-[#243457]"><div className="disp text-5xl font-bold text-[#10B981]">{n}/4</div><div className="text-xs text-slate-400">tareas de hoy</div></div></div>
-    <div className="card"><div className="font-bold mb-3">Misión de hoy</div>
-      {items.map((it,i)=><button key={i} onClick={it[2]} className="w-full flex items-center gap-3 py-2.5 text-left border-b border-[#1e2b4a] last:border-0">
-        <span className={"w-6 h-6 rounded-md border-2 flex items-center justify-center text-sm "+(it[1]?"bg-[#10B981] border-[#10B981]":"border-slate-600")}>{it[1]?"✓":""}</span><span className={it[1]?"line-through text-slate-500":""}>{it[0]}</span></button>)}
-      <button disabled={n<3||doneToday} onClick={markDone} className={"btn w-full mt-3 "+(n<3||doneToday?"opacity-40":"")}>{doneToday?"✅ Día cumplido":"Marcar día cumplido (mín. 3/4)"}</button></div>
-    <div className="disp text-2xl text-center font-semibold text-[#F59E0B] px-2 py-2">“{QUOTES[new Date().getDate()%QUOTES.length]}”</div>
+  return <div className="space-y-5">
+    <section>
+      <div className="small mute">{profile.name?"Hola, "+profile.name+".":"Hoy."} Plan para {goalTxt.toLowerCase()}.</div>
+      <div className="num" style={{fontSize:66,fontWeight:800,marginTop:2}}>{fmt(w)}<span className="disp" style={{fontSize:18,color:C.mute,marginLeft:6}}>kg</span></div>
+      <div className="small mute mt-1">{profile.age} años. Meta {profile.target} kg. Llevas el {Math.round(pct)}% del camino.</div>
+      <div className="mt-3"><Tape w={w} start={start} target={profile.target}/></div>
+    </section>
+    <div className="grid grid-cols-2" style={{borderTop:"1px solid "+C.line,borderBottom:"1px solid "+C.line}}>
+      <div className="py-3"><div className="num" style={{fontSize:36,fontWeight:700}}>{streak}</div><div className="small mute">días de racha</div></div>
+      <div className="py-3" style={{borderLeft:"1px solid "+C.line,paddingLeft:16}}><div className="num" style={{fontSize:36,fontWeight:700}}>{n}<span className="small mute"> / 4</span></div><div className="small mute">tareas de hoy</div></div>
+    </div>
+    <div>
+      <div className="ttl mb-1">Misión de hoy</div>
+      {items.map((it,i)=><button key={i} className="row" onClick={it[2]}>
+        <span className="check" data-on={it[1]?1:0}>✓</span>
+        <span style={{color:it[1]?C.mute:C.bone,textDecoration:it[1]?"line-through":"none"}}>{it[0]}</span></button>)}
+      <button className="btn mt-4 w-full" disabled={n<3||doneToday} onClick={markDone}>{doneToday?"Día cumplido":"Marcar día cumplido"}</button>
+      {n<3&&!doneToday&&<div className="small mute mt-2">Completa 3 de las 4 tareas para cerrar el día.</div>}
+    </div>
+    <div className="quote disp" style={{fontSize:19}}>{QUOTES[new Date().getDate()%QUOTES.length]}</div>
   </div>;
 }
 
@@ -230,21 +256,23 @@ function RestTimer(){
   useEffect(()=>{if(!run)return;const id=setInterval(()=>setSec(s=>{if(s<=1){clearInterval(id);setRun(false);beep();return 0}return s-1}),1000);return()=>clearInterval(id)},[run]);
   const beep=()=>{try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)});navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}};
   const start=t=>{setTot(t);setSec(t);setRun(true)};
-  return <div className="card flex items-center gap-4"><Ring v={sec} max={tot} size={90} color="#F59E0B" label={sec+"s"} sub="descanso"/>
-    <div className="flex-1 grid grid-cols-2 gap-2"><button className="btn" onClick={()=>start(60)}>60 s</button><button className="btn" onClick={()=>start(90)}>90 s</button>
-    <button className="btn2 col-span-2" onClick={()=>{setRun(false);setSec(0)}}>Parar</button></div></div>;
+  return <div className="flex items-center gap-4">
+    <Ring v={sec} max={tot} size={88} color={C.ochre} label={sec+" s"} sub="descanso"/>
+    <div className="flex-1"><div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>start(60)}>60 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(90)}>90 s</button></div>
+      <button className="btn-ghost mt-2" onClick={()=>{setRun(false);setSec(0)}}>Parar el descanso</button></div>
+  </div>;
 }
 
 function VideoModal({ex,onClose}){
   const id=ex[4];
-  return <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
+  return <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(12,10,8,.92)"}} onClick={onClose}>
     <div className="w-full max-w-md" onClick={e=>e.stopPropagation()}>
-      <div className="flex items-start justify-between gap-2 mb-2"><div className="text-sm font-semibold">{ex[0]}</div><button className="text-slate-300 text-xl leading-none px-1" onClick={onClose}>✕</button></div>
-      <div className="rounded-xl overflow-hidden bg-black aspect-video">
+      <div className="flex items-start justify-between gap-3 mb-2"><div className="ttl">{ex[0]}</div><button className="btn-ghost" onClick={onClose}>Cerrar</button></div>
+      <div style={{background:"#000",aspectRatio:"16 / 9"}}>
         <iframe className="w-full h-full" src={"https://www.youtube-nocookie.com/embed/"+id+"?rel=0&playsinline=1&modestbranding=1"} title={ex[0]} referrerPolicy="origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
       </div>
-      <a href={"https://www.youtube.com/watch?v="+id} target="_blank" rel="noreferrer" className="btn w-full mt-2 block text-center">Abrir en YouTube</a>
-      <div className="text-xs text-slate-500 mt-2">Vídeo de técnica · necesita conexión a internet</div>
+      <a href={"https://www.youtube.com/watch?v="+id} target="_blank" rel="noreferrer" className="btn mt-3 block text-center">Abrir en YouTube</a>
+      <div className="small mute mt-2">Vídeo de técnica. Necesita conexión a internet.</div>
     </div>
   </div>;
 }
@@ -263,21 +291,32 @@ function Training({setTrain,plan,profile}){
   const nDone=day.ex.filter((_,i)=>done[key(i)]).length;
   useEffect(()=>{if(nDone===day.ex.length)setTrain()},[nDone,d]);
   const closeWeek=()=>{const p={};plan.forEach((dd,a)=>dd.ex.forEach((e,i)=>{p[a+"-"+i]=w[a+"-"+i]??e[2]}));setPrev(p);setDone({});setWeek(week+1)};
-  return <div className="space-y-4">
-    <div className="flex gap-2 overflow-x-auto pb-1">{plan.map((x,i)=><button key={i} onClick={()=>setD(i)} className={"px-3 py-2 rounded-xl whitespace-nowrap text-sm "+(i===d?"bg-[#3B82F6] font-bold":"bg-[#1e2b4a]")}>{x.n.split(" · ")[0]}</button>)}</div>
-    <div className="card"><div className="flex justify-between"><div className="font-bold">{day.n}</div><div className="text-sm text-[#10B981]">{nDone}/{day.ex.length}</div></div>
-      <div className="text-xs text-slate-400">Semana {week} · {profile.place==="home"?"En casa":"Gimnasio"} · calienta 5 min · descansa 60-90 s entre series</div></div>
+  return <div className="space-y-5">
+    <div className="flex gap-2 overflow-x-auto pb-1">{plan.map((x,i)=><button key={i} className="seg" style={{flex:"0 0 auto",padding:"10px 16px",fontSize:15}} data-on={i===d?1:0} onClick={()=>setD(i)}>{x.n.split(" · ")[0]}</button>)}</div>
+    <div>
+      <div className="flex justify-between items-baseline"><div className="ttl">{day.n}</div><div className="small mute num">{nDone} / {day.ex.length}</div></div>
+      <div className="small mute mt-1">Semana {week}. {profile.place==="home"?"En casa":"En el gimnasio"}. Calienta 5 minutos y descansa de 60 a 90 segundos entre series.</div>
+    </div>
     <RestTimer/>
-    {day.ex.map((e,i)=><div key={i} className="card">
-      <div className="flex items-center gap-3">
-        <button onClick={()=>setDone({...done,[key(i)]:!done[key(i)]})} className={"w-7 h-7 shrink-0 rounded-md border-2 "+(done[key(i)]?"bg-[#10B981] border-[#10B981]":"border-slate-600")}>{done[key(i)]?"✓":""}</button>
-        <div className="flex-1 min-w-0"><div className={"font-semibold "+(done[key(i)]?"line-through text-slate-500":"")}>{e[0]}</div><div className="text-xs text-slate-400">{e[1]} · semana pasada: {prev[key(i)]!=null?prev[key(i)]+" kg":"—"}</div></div>
-        <div className="flex items-center gap-1"><button className="btn2" onClick={()=>setW({...w,[key(i)]:Math.max(0,wt(i)-2.5)})}>−</button><div className="w-14 text-center font-bold">{wt(i)}<span className="text-xs text-slate-400"> kg</span></div><button className="btn2" onClick={()=>setW({...w,[key(i)]:wt(i)+2.5})}>+</button></div>
-      </div>
-      <div className="flex gap-4 mt-2"><button className="text-xs text-blue-400" onClick={()=>setOpen(open===key(i)?null:key(i))}>{open===key(i)?"Ocultar técnica":"Ver técnica"}</button><button className="text-xs font-semibold text-[#10B981]" onClick={()=>setVid(e)}>▶ Ver vídeo</button></div>
-      {open===key(i)&&<div className="text-sm text-slate-300 mt-1 bg-[#0b1226] rounded-lg p-2">{e[3]}</div>}
-    </div>)}
-    <div className="card"><div className="font-bold mb-1">📈 Sobrecarga progresiva</div><div className="text-sm text-slate-400 mb-3">Si completaste todas las series con buena técnica, sube +2,5 kg la próxima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas.</div><button className="btn w-full" onClick={closeWeek}>Cerrar semana {week}</button></div>
+    <div>
+      {day.ex.map((e,i)=><div key={i} style={{borderTop:"1px solid "+C.line,padding:"14px 0"}}>
+        <div className="flex items-start gap-3">
+          <button className="check" data-on={done[key(i)]?1:0} onClick={()=>setDone({...done,[key(i)]:!done[key(i)]})} aria-label={"Hecho: "+e[0]}>✓</button>
+          <div className="flex-1 min-w-0">
+            <div className="ttl" style={{color:done[key(i)]?C.mute:C.bone,textDecoration:done[key(i)]?"line-through":"none"}}>{e[0]}</div>
+            <div className="small mute mt-0.5">{e[1]} · semana pasada {prev[key(i)]!=null?fmt(prev[key(i)])+" kg":"—"}</div>
+          </div>
+          <div className="flex items-center gap-1">
+            <button className="btn2" style={{minHeight:34,padding:"0 10px"}} onClick={()=>setW({...w,[key(i)]:Math.max(0,wt(i)-2.5)})}>−</button>
+            <div className="num" style={{width:58,textAlign:"center",fontSize:18,fontWeight:600}}>{fmt(wt(i))}<span className="small mute"> kg</span></div>
+            <button className="btn2" style={{minHeight:34,padding:"0 10px"}} onClick={()=>setW({...w,[key(i)]:wt(i)+2.5})}>+</button>
+          </div>
+        </div>
+        <div className="flex gap-5 mt-2"><button className="link" onClick={()=>setOpen(open===key(i)?null:key(i))}>{open===key(i)?"Ocultar técnica":"Ver técnica"}</button><button className="link" style={{color:C.sage}} onClick={()=>setVid(e)}>Ver vídeo</button></div>
+        {open===key(i)&&<div className="small mt-2">{e[3]}</div>}
+      </div>)}
+    </div>
+    <div className="card"><div className="ttl">Sobrecarga progresiva</div><div className="small mute mt-1">Si completaste todas las series con buena técnica, sube 2,5 kg la próxima semana. Al cerrar la semana se guardan tus pesos y se reinician las casillas.</div><button className="btn2 mt-3" onClick={closeWeek}>Cerrar semana {week}</button></div>
     {vid&&<VideoModal ex={vid} onClose={()=>setVid(null)}/>}
   </div>;
 }
@@ -287,27 +326,41 @@ function Nutrition({day,setDay,T,profile,plan}){
   const [cf,setCf]=useState({n:"",k:"",p:"",c:"",f:""});
   const add=f=>setDay({food:[...day.food,{n:f[0],k:f[1],p:f[2],c:f[3],f:f[4]}]});
   const goalTxt=(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1];
-  return <div className="space-y-4">
-    <div className="card flex items-center gap-4"><Ring v={tot.k} max={T.kcal} color="#3B82F6" label={Math.round(tot.k)} sub={"de "+T.kcal+" kcal"}/>
-      <div className="flex-1"><Bar label="Proteína" v={tot.p} max={T.prot} color="#10B981"/><Bar label="Carbohidratos" v={tot.c} max={T.carbs} color="#3B82F6"/><Bar label="Grasas" v={tot.f} max={T.fat} color="#F59E0B"/></div></div>
-    <div className="card"><div className="font-bold mb-1">🍽️ Tu reparto de comidas</div><div className="text-xs text-slate-400 mb-2">{goalTxt} · {T.kcal} kcal y {T.prot} g de proteína al día</div>
-      {MEALS.map((m,i)=><div key={i} className="py-2 border-b border-[#1e2b4a] last:border-0"><div className="flex justify-between text-sm"><span className="font-semibold">{m[0]}</span><span className="text-slate-400">{Math.round(T.kcal*m[1])} kcal · {Math.round(T.prot*m[1])} g P</span></div><div className="text-xs text-slate-400">{m[2]}</div></div>)}
-      <div className="text-xs text-slate-500 mt-2">Come esa proteína en cada comida. El resto de calorías se reparte entre carbohidratos y grasas.</div></div>
-    <div className="card"><div className="font-bold mb-2">💧 Agua · {(day.water/1000).toFixed(2)} / {(T.water/1000).toFixed(1)} L</div><div className="h-2.5 rounded-full bg-[#1e2b4a] mb-3"><div className="h-2.5 rounded-full bg-[#3B82F6]" style={{width:Math.min(day.water/T.water*100,100)+"%",transition:"width .4s"}}/></div>
-      <div className="flex gap-2"><button className="btn flex-1" onClick={()=>setDay({water:day.water+250})}>+250 ml</button><button className="btn flex-1" onClick={()=>setDay({water:day.water+500})}>+500 ml</button><button className="btn2" onClick={()=>setDay({water:Math.max(0,day.water-250)})}>−</button></div></div>
-    <div className="card"><div className="font-bold mb-2">Calculadora rápida · toca para añadir</div>
-      <div className="grid grid-cols-1 gap-2">{FOODS.map((f,i)=><button key={i} onClick={()=>add(f)} className="btn2 flex justify-between text-left text-sm"><span>{f[0]}</span><span className="text-slate-400">{f[1]} kcal · {f[2]}P</span></button>)}</div>
-      <div className="font-semibold mt-4 mb-2 text-sm">Alimento personalizado</div>
-      <div className="grid grid-cols-4 gap-2"><input className="col-span-4" placeholder="Nombre" value={cf.n} onChange={e=>setCf({...cf,n:e.target.value})}/>
-        {["k","p","c","f"].map(k=><input key={k} type="number" inputMode="decimal" placeholder={{k:"kcal",p:"Prot",c:"Carb",f:"Gras"}[k]} value={cf[k]} onChange={e=>setCf({...cf,[k]:e.target.value})}/>)}</div>
-      <button className="btn w-full mt-2" onClick={()=>{if(!cf.n)return;add([cf.n,+cf.k||0,+cf.p||0,+cf.c||0,+cf.f||0]);setCf({n:"",k:"",p:"",c:"",f:""})}}>Añadir</button></div>
-    <div className="card"><div className="font-bold mb-2">Registro de hoy</div>{day.food.length===0&&<div className="text-sm text-slate-500">Aún no has registrado comidas.</div>}
-      {day.food.map((f,i)=><div key={i} className="flex justify-between items-center py-1.5 text-sm border-b border-[#1e2b4a] last:border-0"><span>{f.n}</span><span className="text-slate-400">{f.k} kcal · {f.p}P <button className="ml-2 text-red-400" onClick={()=>setDay({food:day.food.filter((_,j)=>j!==i)})}>✕</button></span></div>)}</div>
-    <div className="card text-xs text-slate-400">Plan de {plan.length} días: {plan.map(p=>p.n.split(" · ")[1]).join(" · ")}</div>
+  return <div className="space-y-5">
+    <div className="flex items-center gap-5">
+      <Ring v={tot.k} max={T.kcal} color={C.ochre} label={Math.round(tot.k)} sub={"de "+T.kcal+" kcal"}/>
+      <div className="flex-1"><Bar label="Proteína" v={tot.p} max={T.prot} color={C.sage}/><Bar label="Carbohidratos" v={tot.c} max={T.carbs} color={C.ochre}/><Bar label="Grasas" v={tot.f} max={T.fat} color={C.bone}/></div>
+    </div>
+    <div>
+      <div className="ttl">Reparto de comidas</div><div className="small mute mt-1 mb-2">{goalTxt}. {T.kcal} kcal y {T.prot} g de proteína al día.</div>
+      {MEALS.map((m,i)=><div key={i} style={{padding:"10px 0",borderTop:"1px solid "+C.line}}>
+        <div className="flex justify-between items-baseline"><span style={{fontWeight:600}}>{m[0]}</span><span className="small mute num">{Math.round(T.kcal*m[1])} kcal · {Math.round(T.prot*m[1])} g</span></div>
+        <div className="small mute">{m[2]}</div></div>)}
+      <div className="small mute mt-2">Come esa proteína en cada comida. El resto de calorías va a carbohidratos y grasas.</div>
+    </div>
+    <div>
+      <div className="flex justify-between items-baseline"><div className="ttl">Agua</div><div className="small mute num">{fmt(day.water/1000)} / {(T.water/1000).toFixed(1)} L</div></div>
+      <div style={{height:3,background:C.line,marginTop:8,marginBottom:12}}><div style={{height:3,width:Math.min(day.water/T.water*100,100)+"%",background:C.ochre,transition:"width .4s"}}/></div>
+      <div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>setDay({water:day.water+250})}>+250 ml</button><button className="btn2" style={{flex:1}} onClick={()=>setDay({water:day.water+500})}>+500 ml</button><button className="btn2" onClick={()=>setDay({water:Math.max(0,day.water-250)})}>−</button></div>
+    </div>
+    <div>
+      <div className="ttl mb-1">Añadir rápido</div>
+      {FOODS.map((f,i)=><button key={i} className="row" onClick={()=>add(f)}><span style={{flex:1}}>{f[0]}</span><span className="small mute num">{f[1]} kcal · {f[2]} g</span></button>)}
+      <div className="ttl mt-5 mb-1">Alimento propio</div>
+      <div className="grid grid-cols-4 gap-3"><input className="col-span-4" placeholder="Nombre" value={cf.n} onChange={e=>setCf({...cf,n:e.target.value})}/>
+        {["k","p","c","f"].map(k=><input key={k} type="number" inputMode="decimal" placeholder={{k:"kcal",p:"prot",c:"carb",f:"gras"}[k]} value={cf[k]} onChange={e=>setCf({...cf,[k]:e.target.value})}/>)}</div>
+      <button className="btn2 mt-4" onClick={()=>{if(!cf.n)return;add([cf.n,+cf.k||0,+cf.p||0,+cf.c||0,+cf.f||0]);setCf({n:"",k:"",p:"",c:"",f:""})}}>Añadir alimento</button>
+    </div>
+    <div>
+      <div className="ttl mb-1">Registro de hoy</div>
+      {day.food.length===0&&<div className="small mute py-2">Aún no has registrado nada.</div>}
+      {day.food.map((f,i)=><div key={i} className="row"><span style={{flex:1}}>{f.n}</span><span className="small mute num">{f.k} kcal · {f.p} g</span><button className="btn-ghost" onClick={()=>setDay({food:day.food.filter((_,j)=>j!==i)})}>Quitar</button></div>)}
+    </div>
+    <div className="small mute">Plan de {plan.length} días: {plan.map(p=>p.n.split(" · ")[1]).join(" · ")}</div>
   </div>;
 }
 
-function Progress({weights,setWeights,meas,setMeas,profile,T}){
+function Progress({weights,setWeights,meas,setMeas,profile}){
   const [nw,setNw]=useState(""),[m,setM]=useState({arm:"",sh:"",ch:"",wa:""}),[photos,setPhotos]=useState([]);
   const start=weights.length?weights[0]:{d:today(),w:profile.weight};
   const cur=weights.length?weights[weights.length-1].w:profile.weight;
@@ -317,19 +370,31 @@ function Progress({weights,setWeights,meas,setMeas,profile,T}){
   const eta=weeks?new Date(Date.now()+weeks*7*864e5).toISOString().slice(0,10):"—";
   const pick=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setPhotos(x=>[...x,{src:r.result,d:today()}]);r.readAsDataURL(f)};
   const L={arm:"Brazo",sh:"Hombros",ch:"Pecho",wa:"Cintura"};
-  return <div className="space-y-4">
-    <div className="card"><div className="font-bold mb-2">Evolución del peso</div><Chart data={weights}/>
-      <div className="flex gap-2 mt-2"><input type="number" step="0.1" inputMode="decimal" placeholder="Peso hoy (kg)" value={nw} onChange={e=>setNw(e.target.value)}/><button className="btn" onClick={()=>{if(!+nw)return;setWeights([...weights.filter(x=>x.d!==today()),{d:today(),w:+nw}].sort((a,b)=>a.d.localeCompare(b.d)));setNw("")}}>Guardar</button></div></div>
-    <div className="card"><div className="font-bold mb-1">⏳ Tiempo hasta la meta</div>
-      <div className="text-sm text-slate-400 mb-3">Estás en {cur} kg y tu meta es {profile.target} kg. A un ritmo de {pace} kg por semana faltan unas {weeks} semanas (≈ {eta}).</div>
-      <div className="grid grid-cols-3 gap-2 text-center"><div><div className="disp text-2xl font-bold">{start.w}</div><div className="text-xs text-slate-400">inicio</div></div><div><div className="disp text-2xl font-bold text-[#F59E0B]">{cur}</div><div className="text-xs text-slate-400">ahora</div></div><div><div className="disp text-2xl font-bold text-[#10B981]">{profile.target}</div><div className="text-xs text-slate-400">meta</div></div></div></div>
-    <div className="card"><div className="font-bold mb-2">Medidas semanales (cm)</div>
-      <div className="grid grid-cols-2 gap-2">{Object.keys(L).map(k=><input key={k} type="number" inputMode="decimal" placeholder={L[k]} value={m[k]} onChange={e=>setM({...m,[k]:e.target.value})}/>)}</div>
-      <button className="btn w-full mt-2" onClick={()=>{if(!Object.values(m).some(Boolean))return;setMeas([...meas,{d:today(),...m}]);setM({arm:"",sh:"",ch:"",wa:""})}}>Registrar medidas</button>
-      <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-slate-400 text-left"><th>Fecha</th>{Object.values(L).map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{meas.slice(-6).reverse().map((r,i)=><tr key={i} className="border-t border-[#1e2b4a]"><td className="py-1">{r.d.slice(5)}</td><td>{r.arm||"-"}</td><td>{r.sh||"-"}</td><td>{r.ch||"-"}</td><td>{r.wa||"-"}</td></tr>)}</tbody></table></div></div>
-    <div className="card"><div className="font-bold mb-2">📸 Fotos de progreso mensual</div><input type="file" accept="image/*" onChange={pick}/>
-      <div className="text-xs text-slate-500 mt-1">Las fotos solo se guardan mientras esta pestaña esté abierta.</div>
-      <div className="grid grid-cols-3 gap-2 mt-2">{photos.map((p,i)=><div key={i}><img src={p.src} className="rounded-lg aspect-[3/4] object-cover w-full"/><div className="text-xs text-center text-slate-400">{p.d}</div></div>)}</div></div>
+  return <div className="space-y-5">
+    <div><div className="ttl mb-2">Evolución del peso</div><Chart data={weights}/>
+      <div className="flex gap-3 mt-2"><input type="number" step="0.1" inputMode="decimal" placeholder="Peso de hoy" value={nw} onChange={e=>setNw(e.target.value)}/><button className="btn2" onClick={()=>{if(!+nw)return;setWeights([...weights.filter(x=>x.d!==today()),{d:today(),w:+nw}].sort((a,b)=>a.d.localeCompare(b.d)));setNw("")}}>Guardar</button></div></div>
+    <div>
+      <div className="ttl">Tiempo hasta la meta</div>
+      <div className="small mute mt-1">Estás en {fmt(cur)} kg y tu meta es {profile.target} kg. A {fmt(pace)} kg por semana faltan unas {weeks} semanas. Fecha aproximada: {eta}.</div>
+      <div className="grid grid-cols-3 mt-4" style={{borderTop:"1px solid "+C.line,borderBottom:"1px solid "+C.line}}>
+        <div className="py-3"><div className="num" style={{fontSize:24,fontWeight:700}}>{fmt(start.w)}</div><div className="small mute">inicio</div></div>
+        <div className="py-3" style={{borderLeft:"1px solid "+C.line,paddingLeft:12}}><div className="num" style={{fontSize:24,fontWeight:700,color:C.ochre}}>{fmt(cur)}</div><div className="small mute">ahora</div></div>
+        <div className="py-3" style={{borderLeft:"1px solid "+C.line,paddingLeft:12}}><div className="num" style={{fontSize:24,fontWeight:700,color:C.sage}}>{fmt(profile.target)}</div><div className="small mute">meta</div></div>
+      </div>
+    </div>
+    <div>
+      <div className="ttl mb-2">Medidas semanales (cm)</div>
+      <div className="grid grid-cols-2 gap-x-5">{Object.keys(L).map(k=><input key={k} type="number" inputMode="decimal" placeholder={L[k]} value={m[k]} onChange={e=>setM({...m,[k]:e.target.value})}/>)}</div>
+      <button className="btn2 mt-4" onClick={()=>{if(!Object.values(m).some(Boolean))return;setMeas([...meas,{d:today(),...m}]);setM({arm:"",sh:"",ch:"",wa:""})}}>Registrar medidas</button>
+      {meas.length>0&&<div className="mt-5 overflow-x-auto"><table className="w-full small"><thead><tr className="mute text-left"><th style={{paddingBottom:6}}>Fecha</th>{Object.values(L).map(l=><th key={l} style={{paddingBottom:6}}>{l}</th>)}</tr></thead>
+        <tbody>{meas.slice(-6).reverse().map((r,i)=><tr key={i} style={{borderTop:"1px solid "+C.line}}><td style={{padding:"6px 0"}}>{r.d.slice(5)}</td><td>{r.arm||"—"}</td><td>{r.sh||"—"}</td><td>{r.ch||"—"}</td><td>{r.wa||"—"}</td></tr>)}</tbody></table></div>}
+    </div>
+    <div>
+      <div className="ttl mb-2">Fotos de progreso</div>
+      <input type="file" accept="image/*" onChange={pick}/>
+      <div className="small mute mt-2">Las fotos solo se guardan mientras esta pestaña esté abierta.</div>
+      <div className="grid grid-cols-3 gap-2 mt-3">{photos.map((p,i)=><div key={i}><img src={p.src} alt={"Foto del "+p.d} className="w-full" style={{aspectRatio:"3 / 4",objectFit:"cover"}}/><div className="small mute mt-1">{p.d}</div></div>)}</div>
+    </div>
   </div>;
 }
 
@@ -337,28 +402,35 @@ function Backup(){
   const [mode,setMode]=useState(null),[txt,setTxt]=useState(""),[msg,setMsg]=useState(""),[pending,setPending]=useState(null);
   const snapshot=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("gu_")===0)o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify({app:"glowup23",formato:1,fecha:today(),datos:o})};
   const copy=async()=>{const s=snapshot();try{await navigator.clipboard.writeText(s);setMsg("Copia copiada. Pégala en una nota o envíatela por correo.")}catch(e){setTxt(s);setMode("exporto");setMsg("Copia el texto del recuadro y guárdalo.")}};
-  const check=()=>{try{const o=JSON.parse(txt);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa el botón rojo si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
+  const check=()=>{try{const o=JSON.parse(txt);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa Reemplazar si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
   const restore=()=>{if(!pending)return;try{Object.keys(localStorage).filter(k=>k.indexOf("gu_")===0).forEach(k=>localStorage.removeItem(k));pending.keys.forEach(k=>localStorage.setItem(k,pending.d[k]));setMsg("Datos restaurados. Recargando…");setTimeout(()=>location.reload(),600)}catch(e){setMsg("No se pudieron guardar los datos.")}};
-  return <div className="card"><div className="font-bold mb-1">💾 Copia de seguridad</div>
-    <div className="text-xs text-slate-400 mb-3">Tus datos solo están en este móvil. Haz una copia antes de desinstalar la app o de cambiar de teléfono.</div>
-    <div className="flex gap-2"><button className="btn flex-1" onClick={copy}>Copiar copia</button><button className="btn2 flex-1" onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
+  return <div>
+    <div className="ttl">Copia de seguridad</div>
+    <div className="small mute mt-1">Tus datos solo están en este móvil. Haz una copia antes de desinstalar la app o de cambiar de teléfono.</div>
+    <div className="flex gap-2 mt-3"><button className="btn" style={{flex:1}} onClick={copy}>Copiar</button><button className="btn2" style={{flex:1}} onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
     <button className="btn2 w-full mt-2" onClick={()=>{setTxt("");setMode(mode==="importa"?null:"importa");setPending(null);setMsg("")}}>Restaurar una copia</button>
-    {mode==="exporto"&&<textarea readOnly value={txt} className="w-full mt-2 h-32"/>}
-    {mode==="importa"&&<div><textarea value={txt} onChange={e=>{setTxt(e.target.value);setPending(null);setMsg("")}} placeholder="Pega aquí el texto de tu copia" className="w-full mt-2 h-32"/>
-      <button className="btn w-full mt-2" onClick={check}>Comprobar copia</button>
-      {pending&&<button className="btn w-full mt-2" style={{background:"#DC2626"}} onClick={restore}>Reemplazar mis datos</button>}</div>}
-    {msg&&<div className="text-xs text-slate-300 mt-2">{msg}</div>}
+    {mode==="exporto"&&<textarea readOnly value={txt} className="mt-3" style={{height:120}}/>}
+    {mode==="importa"&&<div><textarea value={txt} onChange={e=>{setTxt(e.target.value);setPending(null);setMsg("")}} placeholder="Pega aquí el texto de tu copia" className="mt-3" style={{height:120}}/>
+      <div className="flex gap-2 mt-3"><button className="btn2" style={{flex:1}} onClick={check}>Comprobar</button>
+        {pending&&<button className="btn" style={{flex:1,background:"#B4462F",borderColor:"#B4462F",color:"#FBEDE7"}} onClick={restore}>Reemplazar</button>}</div></div>}
+    {msg&&<div className="small mt-2" style={{color:C.bone,opacity:.8}}>{msg}</div>}
   </div>;
 }
 
 function Guide({profile,onEdit}){
   const [o,setO]=useState(0);
-  return <div className="space-y-3">
-    <div className="card"><div className="font-bold mb-1">Tu perfil</div><div className="text-sm text-slate-400">{(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1]} · {profile.days} días · {profile.place==="home"?"casa":"gimnasio"} · {profile.level}</div>
-      <button className="btn2 w-full mt-2" onClick={onEdit}>Cambiar mis datos y recalcular el plan</button></div>
+  return <div className="space-y-5">
+    <div><div className="ttl">Tu perfil</div>        <div className="small mute mt-1">{(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1]}. {profile.days} días en {profile.place==="home"?"casa":"el gimnasio"}. Nivel {profile.level}.</div>
+      <button className="btn2 mt-3" onClick={onEdit}>Cambiar mis datos</button></div>
     <Backup/>
-    {GUIDE.map((g,i)=><div key={i} className="card"><button className="w-full text-left font-bold flex justify-between" onClick={()=>setO(o===i?-1:i)}><span>{g[0]}</span><span>{o===i?"−":"+"}</span></button>{o===i&&<p className="text-sm text-slate-300 mt-2 leading-relaxed">{g[1]}</p>}</div>)}
-    <div className="card text-xs text-slate-500">Esta app es orientativa y no sustituye el consejo de un médico o dietista. Consulta con un profesional si tienes dudas de salud.</div></div>;
+    <div>
+      <div className="ttl mb-1">Guía</div>
+      {GUIDE.map((g,i)=><div key={i} style={{borderTop:"1px solid "+C.line}}>
+        <button className="row" style={{justifyContent:"space-between"}} onClick={()=>setO(o===i?-1:i)}><span style={{fontWeight:600,textAlign:"left"}}>{g[0]}</span><span className="mute">{o===i?"−":"+"}</span></button>
+        {o===i&&<p className="small" style={{margin:"0 0 14px",opacity:.85}}>{g[1]}</p>}</div>)}
+    </div>
+    <div className="small mute">Esta app es orientativa y no sustituye el consejo de un médico o dietista. Consulta con un profesional si tienes dudas de salud.</div>
+  </div>;
 }
 
 function App(){
@@ -381,19 +453,19 @@ function App(){
   let streak=0;{const s=new Set(streakDates);const dt=new Date();if(!s.has(today()))dt.setDate(dt.getDate()-1);while(s.has(dt.toISOString().slice(0,10))){streak++;dt.setDate(dt.getDate()-1)}}
   const tabs=[["home","Inicio"],["train","Entreno"],["nutri","Nutrición"],["prog","Progreso"],["guide","Guía"]];
   return <div className="max-w-md mx-auto min-h-screen pb-24">
-    <header className="px-4 pt-4 pb-3 sticky top-0 z-10 flex items-center justify-between" style={{background:"#0F172A"}}>
-      <div><div className="disp text-3xl font-extrabold tracking-tight"><span className="text-[#3B82F6]">GlowUp</span> <span className="text-[#10B981]">23</span></div>
-        <div className="text-xs text-slate-400">{profile.name?profile.name+" · ":""}{(profile.height/100).toFixed(2)} m · {profile.weight} kg</div></div>
-      <button onClick={()=>setEdit(true)} className="w-9 h-9 rounded-full bg-[#1e2b4a] text-lg" aria-label="Perfil">⚙️</button>
+    <header className="px-4 pt-4 pb-3 sticky top-0 z-10 flex items-end justify-between" style={{background:"var(--ink)",borderBottom:"1px solid "+C.line}}>
+      <div><div className="hd">GlowUp <span style={{color:C.ochre}}>23</span></div>
+        <div className="small mute mt-1">{(profile.height/100).toFixed(2)} m, {profile.weight} kg</div></div>
+      <button className="btn2" style={{minHeight:34,padding:"0 12px",fontSize:13}} onClick={()=>setEdit(true)}>Perfil</button>
     </header>
-    <main className="px-4 mt-2">
+    <main className="px-4 mt-5">
       {tab==="home"&&<Dashboard profile={profile} T={T} day={day} setDay={setDay} streak={streak} weights={weights} markDone={()=>setSD([...streakDates,today()])} doneToday={streakDates.includes(today())} plan={plan}/>}
       {tab==="train"&&<Training setTrain={()=>!day.train&&setDay({train:true})} plan={plan} profile={profile}/>}
       {tab==="nutri"&&<Nutrition day={day} setDay={setDay} T={T} profile={profile} plan={plan}/>}
-      {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile} T={T}/>}
+      {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile}/>}
       {tab==="guide"&&<Guide profile={profile} onEdit={()=>setEdit(true)}/>}
     </main>
-    <nav className="fixed bottom-0 inset-x-0 border-t border-[#1e2b4a]" style={{background:"#0b1226",paddingBottom:"env(safe-area-inset-bottom,0px)"}}><div className="max-w-md mx-auto flex">{tabs.map(t=><button key={t[0]} onClick={()=>setTab(t[0])} className={"flex-1 py-2.5 text-center "+(tab===t[0]?"text-[#3B82F6]":"text-slate-500")}><div className={"h-0.5 mb-2 "+(tab===t[0]?"bg-[#3B82F6]":"bg-transparent")}/><div className="disp text-base font-semibold tracking-wide">{t[1]}</div></button>)}</div></nav>
+    <nav className="tabbar"><div>{tabs.map(t=><button key={t[0]} className="tab" data-on={tab===t[0]?1:0} onClick={()=>setTab(t[0])}>{t[1]}</button>)}</div></nav>
   </div>;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
