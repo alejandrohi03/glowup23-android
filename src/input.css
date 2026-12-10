@@ -43,6 +43,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ochre);outline-offs
 .check[data-on="1"]{background:var(--sage);border-color:var(--sage);color:#171310}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;color:var(--bone)}
 .row:last-child{border-bottom:0}
+.rowbtn{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--bone);font:inherit;padding:0}
+.star{background:none;border:0;color:var(--line2);font-size:17px;line-height:1;padding:2px 0;min-width:20px}
+.star[data-on="1"]{color:var(--ochre)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;max-width:20rem;width:calc(100% - 32px);text-align:center;font-size:13px;padding:9px 12px;background:var(--panel2);border:1px solid var(--line2);color:var(--bone)}
 .tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--ink);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabbar>div{max-width:28rem;margin:0 auto;display:flex}
 .tab{flex:1;padding:11px 0 13px;background:none;border:0;border-top:2px solid transparent;color:var(--mute);font-family:"Barlow Condensed";font-size:15px;font-weight:600;letter-spacing:.03em}

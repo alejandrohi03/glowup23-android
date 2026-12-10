@@ -66,7 +66,57 @@ const LEVELS=[["principiante","Principiante","Menos de 6 meses entrenando"],["in
 const PLACES=[["gym","Gimnasio","Máquinas, poleas y mancuernas"],["home","Casa","Mancuernas y peso corporal"]];
 const MEALS=[["Desayuno",0.25,"Avena o pan + huevos/tortilla + fruta"],["Comida",0.35,"Pollo o pescado + arroz o patata + verdura"],["Merienda",0.15,"Queso batido 0% + fruta o frutos secos"],["Cena",0.25,"Atún o huevos + verdura + aceite de oliva"]];
 
-const FOODS=[["Pechuga de pollo 150g",250,46,0,5],["Huevos ×3",215,19,1,15],["Atún al natural 1 lata",120,26,0,1],["Queso batido 0% 250g",175,31,10,1],["Lentejas cocidas 200g",230,18,40,1],["Arroz cocido 200g",260,5,57,0],["Avena 60g",230,8,40,4],["Plátano",105,1,27,0],["Aceite de oliva 1 cda",120,0,0,14]];
+const fold=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const FOODS=[
+ {n:"Pechuga de pollo 150 g",k:250,p:46,c:0,f:5},
+ {n:"Huevos ×3",k:215,p:19,c:1,f:15},
+ {n:"Tortilla de 3 huevos",k:250,p:20,c:2,f:18},
+ {n:"Atún al natural, 1 lata",k:120,p:26,c:0,f:1},
+ {n:"Queso batido 0% 250 g",k:175,p:31,c:10,f:1},
+ {n:"Yogur griego 125 g",k:130,p:10,c:4,f:8},
+ {n:"Leche semidesnatada 250 ml",k:115,p:8,c:12,f:4},
+ {n:"Salmón 150 g",k:310,p:32,c:0,f:20},
+ {n:"Merluza 150 g",k:130,p:27,c:0,f:2},
+ {n:"Carne picada 5% 150 g",k:240,p:32,c:0,f:12},
+ {n:"Pavo en lonchas 100 g",k:105,p:22,c:1,f:1},
+ {n:"Lentejas cocidas 200 g",k:230,p:18,c:40,f:1},
+ {n:"Garbanzos cocidos 200 g",k:270,p:15,c:40,f:4},
+ {n:"Alubias cocidas 200 g",k:220,p:15,c:34,f:1},
+ {n:"Arroz cocido 200 g",k:260,p:5,c:57,f:0},
+ {n:"Pasta cocida 200 g",k:290,p:11,c:58,f:2},
+ {n:"Patata cocida 200 g",k:170,p:4,c:38,f:0},
+ {n:"Avena 60 g",k:230,p:8,c:40,f:4},
+ {n:"Pan integral, 2 rebanadas",k:160,p:7,c:28,f:2},
+ {n:"Pan de centeno, 2 rebanadas",k:150,p:6,c:28,f:1},
+ {n:"Tostada integral",k:80,p:3,c:14,f:1},
+ {n:"Tortitas de maíz ×3",k:90,p:1,c:19,f:1},
+ {n:"Plátano",k:105,p:1,c:27,f:0},
+ {n:"Manzana",k:80,p:0,c:20,f:0},
+ {n:"Naranja",k:65,p:1,c:15,f:0},
+ {n:"Kiwi",k:45,p:1,c:10,f:0},
+ {n:"Fresas 150 g",k:50,p:1,c:11,f:0},
+ {n:"Arándanos 100 g",k:55,p:1,c:14,f:0},
+ {n:"Aguacate 100 g",k:160,p:2,c:2,f:15},
+ {n:"Frutos secos 30 g",k:180,p:5,c:5,f:16},
+ {n:"Crema de cacahuete 15 g",k:90,p:4,c:3,f:8},
+ {n:"Aceite de oliva, 1 cda",k:120,p:0,c:0,f:14},
+ {n:"Tomate",k:20,p:1,c:4,f:0},
+ {n:"Ensalada mixta",k:60,p:2,c:6,f:3},
+ {n:"Brócoli 200 g",k:60,p:5,c:8,f:1},
+ {n:"Proteína en polvo 30 g",k:115,p:24,c:2,f:1},
+ {n:"Barrita de proteína",k:200,p:20,c:20,f:5},
+ {n:"Chocolate negro 20 g",k:115,p:2,c:9,f:8},
+ {n:"Miel, 1 cda",k:60,p:0,c:17,f:0},
+ {n:"Café con leche",k:40,p:2,c:4,f:2},
+ {n:"Zumo de naranja 250 ml",k:110,p:2,c:26,f:0},
+ {n:"Gazpacho 250 ml",k:55,p:2,c:8,f:1},
+ {n:"Bocadillo de pavo",k:300,p:20,c:40,f:6},
+ {n:"Pizza, 2 porciones",k:480,p:20,c:60,f:18},
+ {n:"Hamburguesa completa",k:600,p:32,c:45,f:30},
+ {n:"Tortilla de patata, 1 porción",k:310,p:12,c:25,f:18},
+ {n:"Cerveza 330 ml",k:140,p:1,c:11,f:0},
+ {n:"Refresco 330 ml",k:130,p:0,c:33,f:0}
+];
 const GUIDE=[
  ["¿Qué es la sobrecarga progresiva?","Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: una o dos repeticiones, 2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."],
  ["Cómo contar proteína fácilmente","Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo son unos 45 g, 3 huevos unos 19 g, una lata de atún unos 26 g, 250 g de queso batido unos 30 g. Repite tres o cuatro comidas base y el conteo se vuelve automático."],
@@ -324,12 +374,40 @@ function Training({setTrain,plan,profile}){
 function Nutrition({day,setDay,T,profile,plan}){
   const tot=day.food.reduce((a,f)=>({k:a.k+f.k,p:a.p+f.p,c:a.c+f.c,f:a.f+f.f}),{k:0,p:0,c:0,f:0});
   const [cf,setCf]=useState({n:"",k:"",p:"",c:"",f:""});
-  const add=f=>setDay({food:[...day.food,{n:f[0],k:f[1],p:f[2],c:f[3],f:f[4]}]});
+  const [q,setQ]=useState("");
+  const [mn,setMn]=useState("");
+  const [msg,setMsg]=useState("");
+  const [favs,setFavs]=useLS("gu_favs",[]);
+  const [meals,setMeals]=useLS("gu_meals",[]);
+  const [extra,setExtra]=useLS("gu_foods",[]);
+  const all=[...FOODS,...extra];
+  const add=f=>{setDay({food:[...day.food,{n:f.n,k:f.k,p:f.p,c:f.c,f:f.f}]});setMsg("Añadido: "+f.n)};
+  const toggle=n=>setFavs(x=>x.indexOf(n)>=0?x.filter(y=>y!==n):[...x,n]);
+  const terms=fold(q).trim().split(/\s+/).filter(Boolean);
+  const hits=terms.length?all.filter(f=>{const s=fold(f.n);return terms.every(t=>s.indexOf(t)>=0)}).slice(0,8):[];
+  const fav=all.filter(f=>favs.indexOf(f.n)>=0);
+  const saveMeal=()=>{if(!mn.trim()||!day.food.length)return;setMeals([...meals,{n:mn.trim(),items:day.food}]);setMn("");setMsg("Comida guardada. Ya puedes repetirla otro día.")};
+  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>setMsg(""),2600);return()=>clearTimeout(t)},[msg]);
   const goalTxt=(GOALS.find(g=>g[0]===profile.goal)||GOALS[0])[1];
+  const row=(f,i)=><div className="row" key={i}>
+    <button className="star" data-on={favs.indexOf(f.n)>=0?1:0} aria-pressed={favs.indexOf(f.n)>=0} aria-label={(favs.indexOf(f.n)>=0?"Quitar de favoritos: ":"Añadir a favoritos: ")+f.n} onClick={()=>toggle(f.n)}>★</button>
+    <button className="rowbtn" onClick={()=>add(f)}>{f.n}</button>
+    <span className="small mute num">{f.k} kcal · {f.p} g</span>
+  </div>;
   return <div className="space-y-5">
     <div className="flex items-center gap-5">
       <Ring v={tot.k} max={T.kcal} color={C.ochre} label={Math.round(tot.k)} sub={"de "+T.kcal+" kcal"}/>
       <div className="flex-1"><Bar label="Proteína" v={tot.p} max={T.prot} color={C.sage}/><Bar label="Carbohidratos" v={tot.c} max={T.carbs} color={C.ochre}/><Bar label="Grasas" v={tot.f} max={T.fat} color={C.bone}/></div>
+    </div>
+    <div>
+      <div className="ttl">Buscar alimento</div>
+      <input type="search" placeholder="Pollo, arroz, huevo…" value={q} onChange={e=>setQ(e.target.value)} className="mt-1"/>
+      {terms.length>0?<div className="mt-2">{hits.length?hits.map(row):<div className="small mute mt-3">Ningún alimento coincide. Prueba otra palabra o añádelo en «Alimento propio».</div>}</div>
+      :<div className="mt-3">
+        <div className="small mute mb-1">{fav.length>0?"Favoritos":"Sugerencias"}</div>
+        {(fav.length>0?fav:all.slice(0,6)).map(row)}
+        {fav.length===0&&<div className="small mute mt-2">Toca la estrella para guardar un alimento en favoritos.</div>}
+      </div>}
     </div>
     <div>
       <div className="ttl">Reparto de comidas</div><div className="small mute mt-1 mb-2">{goalTxt}. {T.kcal} kcal y {T.prot} g de proteína al día.</div>
@@ -344,19 +422,30 @@ function Nutrition({day,setDay,T,profile,plan}){
       <div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>setDay({water:day.water+250})}>+250 ml</button><button className="btn2" style={{flex:1}} onClick={()=>setDay({water:day.water+500})}>+500 ml</button><button className="btn2" onClick={()=>setDay({water:Math.max(0,day.water-250)})}>−</button></div>
     </div>
     <div>
-      <div className="ttl mb-1">Añadir rápido</div>
-      {FOODS.map((f,i)=><button key={i} className="row" onClick={()=>add(f)}><span style={{flex:1}}>{f[0]}</span><span className="small mute num">{f[1]} kcal · {f[2]} g</span></button>)}
-      <div className="ttl mt-5 mb-1">Alimento propio</div>
-      <div className="grid grid-cols-4 gap-3"><input className="col-span-4" placeholder="Nombre" value={cf.n} onChange={e=>setCf({...cf,n:e.target.value})}/>
+      <div className="ttl mb-1">Alimento propio</div>
+      <div className="grid grid-cols-4 gap-3"><input className="col-span-4" placeholder="Nombre y cantidad" value={cf.n} onChange={e=>setCf({...cf,n:e.target.value})}/>
         {["k","p","c","f"].map(k=><input key={k} type="number" inputMode="decimal" placeholder={{k:"kcal",p:"prot",c:"carb",f:"gras"}[k]} value={cf[k]} onChange={e=>setCf({...cf,[k]:e.target.value})}/>)}</div>
-      <button className="btn2 mt-4" onClick={()=>{if(!cf.n)return;add([cf.n,+cf.k||0,+cf.p||0,+cf.c||0,+cf.f||0]);setCf({n:"",k:"",p:"",c:"",f:""})}}>Añadir alimento</button>
+      <button className="btn2 mt-4" onClick={()=>{if(!cf.n.trim())return;const f={n:cf.n.trim(),k:+cf.k||0,p:+cf.p||0,c:+cf.c||0,f:+cf.f||0};add(f);if(!all.some(x=>fold(x.n)===fold(f.n)))setExtra([...extra,f]);setCf({n:"",k:"",p:"",c:"",f:""})}}>Añadir y guardar</button>
+      <div className="small mute mt-1">Se guarda en tu lista para buscarlo otro día.</div>
     </div>
     <div>
       <div className="ttl mb-1">Registro de hoy</div>
       {day.food.length===0&&<div className="small mute py-2">Aún no has registrado nada.</div>}
       {day.food.map((f,i)=><div key={i} className="row"><span style={{flex:1}}>{f.n}</span><span className="small mute num">{f.k} kcal · {f.p} g</span><button className="btn-ghost" onClick={()=>setDay({food:day.food.filter((_,j)=>j!==i)})}>Quitar</button></div>)}
     </div>
+    <div>
+      <div className="ttl">Comidas de siempre</div>
+      <div className="small mute mt-1">Guarda lo que comes a menudo y añádelo con un toque.</div>
+      {meals.length>0&&<div className="mt-2">{meals.map((m,i)=><div key={i} className="row">
+        <div style={{flex:1}}><div>{m.n}</div><div className="small mute num">{m.items.length} {m.items.length===1?"alimento":"alimentos"} · {m.items.reduce((a,x)=>a+x.k,0)} kcal · {m.items.reduce((a,x)=>a+x.p,0)} g de proteína</div></div>
+        <button className="btn2" style={{minHeight:38,padding:"6px 12px"}} onClick={()=>{setDay({food:[...day.food,...m.items]});setMsg("Añadida la comida: "+m.n)}}>Añadir</button>
+        <button className="star" aria-label={"Borrar la comida "+m.n} onClick={()=>setMeals(meals.filter((_,j)=>j!==i))}>×</button>
+      </div>)}</div>}
+      <div className="flex gap-2 mt-3"><input placeholder="Nombre de la comida" value={mn} onChange={e=>setMn(e.target.value)}/><button className="btn2" disabled={!mn.trim()||!day.food.length} onClick={saveMeal}>Guardar</button></div>
+      <div className="small mute mt-1">Guarda el registro de hoy para repetirlo otro día.</div>
+    </div>
     <div className="small mute">Plan de {plan.length} días: {plan.map(p=>p.n.split(" · ")[1]).join(" · ")}</div>
+    {msg&&<div className="toast" role="status">{msg}</div>}
   </div>;
 }
 
