@@ -1632,6 +1632,7 @@ function Training({
 function Nutrition({
   day,
   setDay,
+  days,
   T,
   profile,
   plan
@@ -1677,6 +1678,19 @@ function Nutrition({
       }]
     });
     setMsg("Añadido a " + MEALS[mi][0].toLowerCase() + ": " + f.n);
+  };
+  const yKey = dAgo(1),
+    yFood = days && days[yKey] && days[yKey].food || [];
+  const yK = yFood.reduce((a, f) => a + f.k, 0);
+  const copyYesterday = () => {
+    if (!yFood.length) return;
+    setDay({
+      food: [...day.food, ...yFood.map(f => ({
+        ...f,
+        m: f.m >= 0 && f.m < 4 ? f.m : mi
+      }))]
+    });
+    setMsg("Copiados " + yFood.length + (yFood.length === 1 ? " alimento" : " alimentos") + " de ayer.");
   };
   const groups = MEALS.map((m, i) => ({
     i,
@@ -1908,7 +1922,13 @@ function Nutrition({
     className: "small mute mt-1"
   }, "Se guarda en tu lista para buscarlo otro d\xEDa.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "ttl"
-  }, "Registro de hoy"), [...groups, orphans].filter(g => g.i < 4 || g.items.length > 0).map(g => /*#__PURE__*/React.createElement("div", {
+  }, "Registro de hoy"), /*#__PURE__*/React.createElement("button", {
+    className: "btn2 w-full mt-2",
+    disabled: !yFood.length,
+    onClick: copyYesterday
+  }, "Copiar el d\xEDa de ayer"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1 mb-1"
+  }, yFood.length ? "Ayer: " + yFood.length + (yFood.length === 1 ? " alimento, " : " alimentos, ") + yK + " kcal." : "Ayer no registraste comida."), [...groups, orphans].filter(g => g.i < 4 || g.items.length > 0).map(g => /*#__PURE__*/React.createElement("div", {
     key: g.i
   }, /*#__PURE__*/React.createElement("div", {
     className: "mealhead"
@@ -2661,6 +2681,7 @@ function App() {
   }), tab === "nutri" && /*#__PURE__*/React.createElement(Nutrition, {
     day: day,
     setDay: setDay,
+    days: days,
     T: T,
     profile: profile,
     plan: plan

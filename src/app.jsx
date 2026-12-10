@@ -441,7 +441,7 @@ function Training({setTrain,plan,profile}){
   </div>;
 }
 
-function Nutrition({day,setDay,T,profile,plan}){
+function Nutrition({day,setDay,days,T,profile,plan}){
   const tot=day.food.reduce((a,f)=>({k:a.k+f.k,p:a.p+f.p,c:a.c+f.c,f:a.f+f.f}),{k:0,p:0,c:0,f:0});
   const [cf,setCf]=useState({n:"",k:"",p:"",c:"",f:""});
   const [q,setQ]=useState("");
@@ -453,6 +453,13 @@ function Nutrition({day,setDay,T,profile,plan}){
   const [extra,setExtra]=useLS("gu_foods",[]);
   const all=[...FOODS,...extra];
   const add=f=>{setDay({food:[...day.food,{n:f.n,k:f.k,p:f.p,c:f.c,f:f.f,m:mi}]});setMsg("Añadido a "+MEALS[mi][0].toLowerCase()+": "+f.n)};
+  const yKey=dAgo(1),yFood=(days&&days[yKey]&&days[yKey].food)||[];
+  const yK=yFood.reduce((a,f)=>a+f.k,0);
+  const copyYesterday=()=>{
+    if(!yFood.length)return;
+    setDay({food:[...day.food,...yFood.map(f=>({...f,m:(f.m>=0&&f.m<4)?f.m:mi}))]});
+    setMsg("Copiados "+yFood.length+(yFood.length===1?" alimento":" alimentos")+" de ayer.");
+  };
   const groups=MEALS.map((m,i)=>({i,name:m[0],items:[],k:0,p:0}));
   const orphans={i:4,name:"Sin asignar",items:[],k:0,p:0};
   day.food.forEach(f=>{const g=(f.m>=0&&f.m<4)?groups[f.m]:orphans;g.items.push(f);g.k+=f.k;g.p+=f.p});
@@ -506,6 +513,8 @@ function Nutrition({day,setDay,T,profile,plan}){
     </div>
     <div>
       <div className="ttl">Registro de hoy</div>
+      <button className="btn2 w-full mt-2" disabled={!yFood.length} onClick={copyYesterday}>Copiar el día de ayer</button>
+      <div className="small mute mt-1 mb-1">{yFood.length?"Ayer: "+yFood.length+(yFood.length===1?" alimento, ":" alimentos, ")+yK+" kcal.":"Ayer no registraste comida."}</div>
       {[...groups,orphans].filter(g=>g.i<4||g.items.length>0).map(g=><div key={g.i}>
         <div className="mealhead"><span className="ttl">{g.name}</span><span className="small mute num">{Math.round(g.k)} kcal · {Math.round(g.p)} g</span></div>
         {g.items.length===0?<div className="small mute" style={{padding:"2px 0"}}>Nada registrado.</div>
@@ -697,7 +706,7 @@ function App(){
     <main className="px-4 mt-5">
       {tab==="home"&&<Dashboard profile={profile} T={T} day={day} setDay={setDay} streak={streak} weights={weights} markDone={()=>setSD([...streakDates,today()])} doneToday={streakDates.includes(today())} plan={plan} notice={notice} onDismiss={()=>setNotice(null)}/>}
       {tab==="train"&&<Training setTrain={()=>!day.train&&setDay({train:true})} plan={plan} profile={profile}/>}
-      {tab==="nutri"&&<Nutrition day={day} setDay={setDay} T={T} profile={profile} plan={plan}/>}
+      {tab==="nutri"&&<Nutrition day={day} setDay={setDay} days={days} T={T} profile={profile} plan={plan}/>}
       {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile} T={T} adj={adj} setAdj={setAdj}/>}
       {tab==="guide"&&<Guide profile={profile} onEdit={()=>setEdit(true)}/>}
     </main>
