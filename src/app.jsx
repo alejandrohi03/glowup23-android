@@ -343,15 +343,26 @@ function Dashboard({profile,T,day,setDay,streak,weights,markDone,doneToday,plan,
   </div>;
 }
 
-function RestTimer(){
-  const [sec,setSec]=useState(0),[tot,setTot]=useState(90),[run,setRun]=useState(false);
-  useEffect(()=>{if(!run)return;const id=setInterval(()=>setSec(s=>{if(s<=1){clearInterval(id);setRun(false);beep();return 0}return s-1}),1000);return()=>clearInterval(id)},[run]);
-  const beep=()=>{try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)});navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}};
-  const start=t=>{setTot(t);setSec(t);setRun(true)};
+let AC=null;
+function primeAudio(){
+  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=AC||new A();if(AC.state==="suspended")AC.resume()}catch(e){}
+}
+function beep(){
+  try{
+    if(AC){[0,.3,.6].forEach(t=>{const o=AC.createOscillator();o.frequency.value=880;o.connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.2)})}
+  }catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+}
+function RestTimer({rest,setRest,len,setLen}){
+  const [,tick]=useState(0);
+  useEffect(()=>{if(!rest)return;const id=setInterval(()=>tick(n=>n+1),500);return()=>clearInterval(id)},[rest&&rest.end]);
+  const left=rest?Math.max(0,Math.ceil((rest.end-Date.now())/1000)):0;
+  const start=t=>{primeAudio();setLen(t);setRest({end:Date.now()+t*1000,tot:t})};
   return <div className="flex items-center gap-4">
-    <Ring v={sec} max={tot} size={88} color={C.ochre} label={sec+" s"} sub="descanso"/>
-    <div className="flex-1"><div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>start(60)}>60 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(90)}>90 s</button></div>
-      <button className="btn-ghost mt-2" onClick={()=>{setRun(false);setSec(0)}}>Parar el descanso</button></div>
+    <Ring v={rest?left:0} max={rest?rest.tot:len} size={88} color={rest?C.ochre:C.line} label={left+" s"} sub="descanso"/>
+    <div className="flex-1"><div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>start(60)}>60 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(90)}>90 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(120)}>120 s</button></div>
+      {rest?<button className="btn-ghost mt-2" onClick={()=>setRest(null)}>Parar el descanso</button>
+        :<div className="small mute mt-2">Marca una serie y arranca solo.</div>}</div>
   </div>;
 }
 
@@ -374,7 +385,7 @@ function parseSets(s){
   const n=+m[1]||3,lo=+m[2]||8,hi=+m[3]||lo;
   return {n,lo,hi,unit:/s\b|seg/.test(s)?" s":""};
 }
-function Training({setTrain,plan,profile}){
+function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
   const [d,setD]=useState(0);
   const [sets,setSets]=useLS("gu_sets",{});
   const [log,setLog]=useLS("gu_log",[]);
@@ -405,8 +416,9 @@ function Training({setTrain,plan,profile}){
     setSets({...sets,[key(i,si)]:nv});
     setLog(log.map(x=>x.d===today()&&x.day===d&&x.ex===e&&x.set===si?{...x,w:nv.w,r:nv.r}:x))};
   const toggle=(i,si)=>{const e=day.ex[i][0],v=val(i,si),on=rec(e,si);
-    const rest=log.filter(x=>!(x.d===today()&&x.day===d&&x.ex===e&&x.set===si));
-    setLog(on?rest:[...rest,{d:today(),day:d,ex:e,set:si,w:v.w,r:v.r}]);
+    const keep=log.filter(x=>!(x.d===today()&&x.day===d&&x.ex===e&&x.set===si));
+    setLog(on?keep:[...keep,{d:today(),day:d,ex:e,set:si,w:v.w,r:v.r}]);
+    if(!on){primeAudio();setRest({end:Date.now()+restLen*1000,tot:restLen})}
   };
   const total=day.ex.reduce((a,e)=>a+parseSets(e[1]).n,0);
   const nDone=todayLog.filter(x=>day.ex.some(e=>e[0]===x.ex)).length;
@@ -419,7 +431,7 @@ function Training({setTrain,plan,profile}){
       <div className="small mute mt-1">Semana {week}. {profile.place==="home"?"En casa":"En el gimnasio"}. Calienta 5 minutos y descansa de 60 a 90 segundos entre series.</div>
       <div className="small mute mt-1">Marca cada serie con su peso y sus repeticiones. Se guardan al momento.</div>
     </div>
-    <RestTimer/>
+    <RestTimer rest={rest} setRest={setRest} len={restLen} setLen={setRestLen}/>
     <div>
       {day.ex.map((e,i)=>{const inf=info(i);return <div key={i} style={{borderTop:"1px solid "+C.line,padding:"14px 0"}}>
         <div className="ttl">{e[0]}</div>
@@ -726,9 +738,19 @@ function App(){
   const [,setStart]=useLS("gu_start",today());
   const [streakDates,setSD]=useLS("gu_streak",[]);
   const [adj,setAdj]=useLS("gu_adj",{delta:0,log:[]});
+  const [rest,setRest]=useLS("gu_rest",null);
+  const [restLen,setRestLen]=useLS("gu_rest_len",90);
   const [tab,setTab]=useState("home");
   const [edit,setEdit]=useState(false);
   const [notice,setNotice]=useState(null);
+
+  useEffect(()=>{
+    if(!rest)return;
+    const check=()=>{const now=Date.now();if(now>=rest.end){setRest(null);if(now-rest.end<6000)beep()}};
+    check();
+    const id=setInterval(check,1000);
+    return()=>clearInterval(id);
+  },[rest&&rest.end]);
 
   useEffect(()=>{
     if(!profile)return;
@@ -760,7 +782,7 @@ function App(){
     </header>
     <main className="px-4 mt-5">
       {tab==="home"&&<Dashboard profile={profile} T={T} day={day} setDay={setDay} streak={streak} weights={weights} markDone={()=>setSD([...streakDates,today()])} doneToday={streakDates.includes(today())} plan={plan} notice={notice} onDismiss={()=>setNotice(null)}/>}
-      {tab==="train"&&<Training setTrain={()=>!day.train&&setDay({train:true})} plan={plan} profile={profile}/>}
+      {tab==="train"&&<Training setTrain={()=>!day.train&&setDay({train:true})} plan={plan} profile={profile} rest={rest} setRest={setRest} restLen={restLen} setRestLen={setRestLen}/>}
       {tab==="nutri"&&<Nutrition day={day} setDay={setDay} days={days} T={T} profile={profile} plan={plan}/>}
       {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile} T={T} adj={adj} setAdj={setAdj}/>}
       {tab==="guide"&&<Guide profile={profile} onEdit={()=>setEdit(true)}/>}

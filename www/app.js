@@ -1312,49 +1312,60 @@ function Dashboard({
     }
   }, QUOTES[new Date().getDate() % QUOTES.length]));
 }
-function RestTimer() {
-  const [sec, setSec] = useState(0),
-    [tot, setTot] = useState(90),
-    [run, setRun] = useState(false);
-  useEffect(() => {
-    if (!run) return;
-    const id = setInterval(() => setSec(s => {
-      if (s <= 1) {
-        clearInterval(id);
-        setRun(false);
-        beep();
-        return 0;
-      }
-      return s - 1;
-    }), 1000);
-    return () => clearInterval(id);
-  }, [run]);
-  const beep = () => {
-    try {
-      const a = new (window.AudioContext || window.webkitAudioContext)();
+let AC = null;
+function primeAudio() {
+  try {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    AC = AC || new A();
+    if (AC.state === "suspended") AC.resume();
+  } catch (e) {}
+}
+function beep() {
+  try {
+    if (AC) {
       [0, .3, .6].forEach(t => {
-        const o = a.createOscillator();
+        const o = AC.createOscillator();
         o.frequency.value = 880;
-        o.connect(a.destination);
-        o.start(a.currentTime + t);
-        o.stop(a.currentTime + t + .2);
+        o.connect(AC.destination);
+        o.start(AC.currentTime + t);
+        o.stop(AC.currentTime + t + .2);
       });
-      navigator.vibrate && navigator.vibrate([200, 100, 200]);
-    } catch (e) {}
-  };
+    }
+  } catch (e) {}
+  try {
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (e) {}
+}
+function RestTimer({
+  rest,
+  setRest,
+  len,
+  setLen
+}) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!rest) return;
+    const id = setInterval(() => tick(n => n + 1), 500);
+    return () => clearInterval(id);
+  }, [rest && rest.end]);
+  const left = rest ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0;
   const start = t => {
-    setTot(t);
-    setSec(t);
-    setRun(true);
+    primeAudio();
+    setLen(t);
+    setRest({
+      end: Date.now() + t * 1000,
+      tot: t
+    });
   };
   return /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-4"
   }, /*#__PURE__*/React.createElement(Ring, {
-    v: sec,
-    max: tot,
+    v: rest ? left : 0,
+    max: rest ? rest.tot : len,
     size: 88,
-    color: C.ochre,
-    label: sec + " s",
+    color: rest ? C.ochre : C.line,
+    label: left + " s",
     sub: "descanso"
   }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1"
@@ -1372,13 +1383,18 @@ function RestTimer() {
       flex: 1
     },
     onClick: () => start(90)
-  }, "90 s")), /*#__PURE__*/React.createElement("button", {
+  }, "90 s"), /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      flex: 1
+    },
+    onClick: () => start(120)
+  }, "120 s")), rest ? /*#__PURE__*/React.createElement("button", {
     className: "btn-ghost mt-2",
-    onClick: () => {
-      setRun(false);
-      setSec(0);
-    }
-  }, "Parar el descanso")));
+    onClick: () => setRest(null)
+  }, "Parar el descanso") : /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-2"
+  }, "Marca una serie y arranca solo.")));
 }
 function VideoModal({
   ex,
@@ -1437,7 +1453,11 @@ function parseSets(s) {
 function Training({
   setTrain,
   plan,
-  profile
+  profile,
+  rest,
+  setRest,
+  restLen,
+  setRestLen
 }) {
   const [d, setD] = useState(0);
   const [sets, setSets] = useLS("gu_sets", {});
@@ -1498,8 +1518,8 @@ function Training({
     const e = day.ex[i][0],
       v = val(i, si),
       on = rec(e, si);
-    const rest = log.filter(x => !(x.d === today() && x.day === d && x.ex === e && x.set === si));
-    setLog(on ? rest : [...rest, {
+    const keep = log.filter(x => !(x.d === today() && x.day === d && x.ex === e && x.set === si));
+    setLog(on ? keep : [...keep, {
       d: today(),
       day: d,
       ex: e,
@@ -1507,6 +1527,13 @@ function Training({
       w: v.w,
       r: v.r
     }]);
+    if (!on) {
+      primeAudio();
+      setRest({
+        end: Date.now() + restLen * 1000,
+        tot: restLen
+      });
+    }
   };
   const total = day.ex.reduce((a, e) => a + parseSets(e[1]).n, 0);
   const nDone = todayLog.filter(x => day.ex.some(e => e[0] === x.ex)).length;
@@ -1541,7 +1568,12 @@ function Training({
     className: "small mute mt-1"
   }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos y descansa de 60 a 90 segundos entre series."), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Marca cada serie con su peso y sus repeticiones. Se guardan al momento.")), /*#__PURE__*/React.createElement(RestTimer, null), /*#__PURE__*/React.createElement("div", null, day.ex.map((e, i) => {
+  }, "Marca cada serie con su peso y sus repeticiones. Se guardan al momento.")), /*#__PURE__*/React.createElement(RestTimer, {
+    rest: rest,
+    setRest: setRest,
+    len: restLen,
+    setLen: setRestLen
+  }), /*#__PURE__*/React.createElement("div", null, day.ex.map((e, i) => {
     const inf = info(i);
     return /*#__PURE__*/React.createElement("div", {
       key: i,
@@ -2652,9 +2684,24 @@ function App() {
     delta: 0,
     log: []
   });
+  const [rest, setRest] = useLS("gu_rest", null);
+  const [restLen, setRestLen] = useLS("gu_rest_len", 90);
   const [tab, setTab] = useState("home");
   const [edit, setEdit] = useState(false);
   const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    if (!rest) return;
+    const check = () => {
+      const now = Date.now();
+      if (now >= rest.end) {
+        setRest(null);
+        if (now - rest.end < 6000) beep();
+      }
+    };
+    check();
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, [rest && rest.end]);
   useEffect(() => {
     if (!profile) return;
     const log = adj.log || [];
@@ -2773,7 +2820,11 @@ function App() {
       train: true
     }),
     plan: plan,
-    profile: profile
+    profile: profile,
+    rest: rest,
+    setRest: setRest,
+    restLen: restLen,
+    setRestLen: setRestLen
   }), tab === "nutri" && /*#__PURE__*/React.createElement(Nutrition, {
     day: day,
     setDay: setDay,
