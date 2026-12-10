@@ -3,6 +3,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const C={ochre:"#E0A34A",sage:"#8FAF95",bone:"#F0E7D8",line:"#3A3228",mute:"#A79A86"};
 const fmt=n=>(Math.round(n*10)/10).toString().replace(".",",");
 const dAgo=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+const isPhotoKey=k=>k==="gu_photos"||k.indexOf("gu_photo_")===0;
 const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
 function useLS(k,d){
   const [v,setV]=useState(()=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}});
@@ -541,7 +542,24 @@ function Nutrition({day,setDay,days,T,profile,plan}){
 }
 
 function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
-  const [nw,setNw]=useState(""),[m,setM]=useState({arm:"",sh:"",ch:"",wa:""}),[photos,setPhotos]=useState([]),[amsg,setAmsg]=useState("");
+  const [nw,setNw]=useState(""),[m,setM]=useState({arm:"",sh:"",ch:"",wa:""}),[amsg,setAmsg]=useState("");
+  const [photos,setPhotos]=useLS("gu_photos",[]);
+  const [srcs,setSrcs]=useState({});
+  const [pmsg,setPmsg]=useState("");
+  const FS=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem;
+  useEffect(()=>{
+    if(!FS||!photos.length)return;
+    let live=true;
+    (async()=>{
+      const next={};
+      for(const p of photos){
+        if(!p.name)continue;
+        try{const r=await FS.readFile({path:p.name,directory:"DATA"});next[p.id]="data:image/jpeg;base64,"+r.data}catch(e){}
+      }
+      if(live)setSrcs(s=>({...s,...next}));
+    })();
+    return()=>{live=false};
+  },[photos.length]);
   const log=adj.log||[];
   const apply=e=>{setAdj({delta:e.delta,log:[...log,e].slice(-12)});setAmsg(e.step===0?"Revisado. Las calorías no cambian: "+e.kcal+" kcal al día.":"Revisado. Ahora "+e.kcal+" kcal al día.")};
   const check=()=>{const d=weeklyDecision(profile,weights,adj);if(!d)return setAmsg("Necesito al menos 3 pesajes en los últimos 14 días, con 5 días entre el primero y el último.");apply({d:today(),trend:d.rate,step:d.step,delta:d.delta,kcal:d.kcal})};
@@ -551,7 +569,39 @@ function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
   const pace=profile.goal==="surplus"?0.25:profile.goal==="deficit"?0.4:0.2;
   const weeks=Math.abs(left)==0?0:Math.ceil(Math.abs(left)/pace);
   const eta=weeks?new Date(Date.now()+weeks*7*864e5).toISOString().slice(0,10):"—";
-  const pick=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setPhotos(x=>[...x,{src:r.result,d:today()}]);r.readAsDataURL(f)};
+  const pick=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const id=String(Date.now()),name="photos/"+id+".jpg";
+    const r=new FileReader();
+    r.onload=async()=>{
+      const url=String(r.result||""),b64=url.slice(url.indexOf(",")+1);
+      setPmsg("");
+      if(FS){
+        try{
+          await FS.writeFile({path:name,data:b64,directory:"DATA",recursive:true});
+          setPhotos(x=>[...x,{id,d:today(),name}]);
+          setSrcs(s=>({...s,[id]:url}));
+          setPmsg("Foto guardada en el móvil.");
+        }catch(err){setPmsg("No pude guardar la foto.")}
+        return;
+      }
+      try{
+        localStorage.setItem("gu_photo_"+id,url);
+        setPhotos(x=>[...x,{id,d:today(),name:""}]);
+        setPmsg("Foto guardada.");
+      }catch(err){setPmsg("Foto demasiado grande para el navegador. En el móvil sí se guarda.")}
+    };
+    r.onerror=()=>setPmsg("No pude leer la imagen.");
+    r.readAsDataURL(f);
+    e.target.value="";
+  };
+  const removePhoto=async p=>{
+    if(FS&&p.name){try{await FS.deleteFile({path:p.name,directory:"DATA"})}catch(e){}}
+    else{try{localStorage.removeItem("gu_photo_"+p.id)}catch(e){}}
+    setPhotos(x=>x.filter(y=>y.id!==p.id));
+    setPmsg("Foto borrada.");
+  };
+  const srcOf=p=>p.name?(srcs[p.id]||""):(localStorage.getItem("gu_photo_"+p.id)||"");
   const L={arm:"Brazo",sh:"Hombros",ch:"Pecho",wa:"Cintura"};
   return <div className="space-y-5">
     <div><div className="ttl mb-2">Evolución del peso</div><Chart data={weights}/>
@@ -586,8 +636,13 @@ function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
     <div>
       <div className="ttl mb-2">Fotos de progreso</div>
       <input type="file" accept="image/*" onChange={pick}/>
-      <div className="small mute mt-2">Las fotos solo se guardan mientras esta pestaña esté abierta.</div>
-      <div className="grid grid-cols-3 gap-2 mt-3">{photos.map((p,i)=><div key={i}><img src={p.src} alt={"Foto del "+p.d} className="w-full" style={{aspectRatio:"3 / 4",objectFit:"cover"}}/><div className="small mute mt-1">{p.d}</div></div>)}</div>
+      <div className="small mute mt-2">{FS?"Se guardan dentro de la app y siguen ahí al cerrarla. Al desinstalar la app se borran.":"En el móvil se guardan dentro de la app. En el navegador, solo mientras la pestaña esté abierta."}</div>
+      {pmsg&&<div className="small mt-1" style={{color:C.sage}}>{pmsg}</div>}
+      <div className="grid grid-cols-3 gap-2 mt-3">{photos.slice().reverse().map(p=><div key={p.id}>
+        <img src={srcOf(p)} alt={"Foto del "+p.d} className="w-full" style={{aspectRatio:"3 / 4",objectFit:"cover",border:"1px solid "+C.line}}/>
+        <div className="small mute num mt-1">{p.d.slice(8)+"/"+p.d.slice(5,7)}</div>
+        <button className="link" style={{color:C.mute}} onClick={()=>removePhoto(p)}>Quitar</button>
+      </div>)}</div>
     </div>
   </div>;
 }
@@ -595,7 +650,7 @@ function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
 function Backup(){
   const [mode,setMode]=useState(null),[txt,setTxt]=useState(""),[msg,setMsg]=useState(""),[pending,setPending]=useState(null);
   const fileRef=useRef(null);
-  const snapshot=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("gu_")===0)o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify({app:"glowup23",formato:1,fecha:today(),datos:o})};
+  const snapshot=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("gu_")===0&&!isPhotoKey(k))o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify({app:"glowup23",formato:1,fecha:today(),datos:o})};
   const copy=async()=>{const s=snapshot();try{await navigator.clipboard.writeText(s);setMsg("Copia copiada. Pégala en una nota o envíatela por correo.")}catch(e){setTxt(s);setMode("exporto");setMsg("Copia el texto del recuadro y guárdalo.")}};
   const checkText=s=>{try{const o=JSON.parse(s);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa Reemplazar si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
   const check=()=>checkText(txt);
@@ -627,12 +682,12 @@ function Backup(){
     r.readAsText(f);
     e.target.value="";
   };
-  const restore=()=>{if(!pending)return;try{Object.keys(localStorage).filter(k=>k.indexOf("gu_")===0).forEach(k=>localStorage.removeItem(k));pending.keys.forEach(k=>localStorage.setItem(k,pending.d[k]));setMsg("Datos restaurados. Recargando…");setTimeout(()=>location.reload(),600)}catch(e){setMsg("No se pudieron guardar los datos.")}};
+  const restore=()=>{if(!pending)return;try{Object.keys(localStorage).filter(k=>k.indexOf("gu_")===0&&!isPhotoKey(k)).forEach(k=>localStorage.removeItem(k));pending.keys.forEach(k=>localStorage.setItem(k,pending.d[k]));setMsg("Datos restaurados. Recargando…");setTimeout(()=>location.reload(),600)}catch(e){setMsg("No se pudieron guardar los datos.")}};
   return <div>
     <div className="ttl">Copia de seguridad</div>
     <div className="small mute mt-1">Tus datos solo están en este móvil. Haz una copia antes de desinstalar la app o de cambiar de teléfono.</div>
     <button className="btn w-full mt-3" onClick={saveFile}>Guardar archivo .json</button>
-    <div className="small mute mt-1">Se guarda en la carpeta Documentos del móvil. También sirve para copiarlo a otro teléfono.</div>
+    <div className="small mute mt-1">Se guarda en la carpeta Documentos del móvil. También sirve para copiarlo a otro teléfono. Las fotos de progreso no van en el archivo.</div>
     <div className="flex gap-2 mt-3"><button className="btn2" style={{flex:1}} onClick={copy}>Copiar</button><button className="btn2" style={{flex:1}} onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
     <div className="flex gap-2 mt-2">
       <button className="btn2" style={{flex:1}} onClick={()=>fileRef.current&&fileRef.current.click()}>Abrir archivo .json</button>

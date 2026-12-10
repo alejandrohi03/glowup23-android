@@ -13,6 +13,7 @@ const C = {
 };
 const fmt = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
 const dAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const isPhotoKey = k => k === "gu_photos" || k.indexOf("gu_photo_") === 0;
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
 function useLS(k, d) {
   const [v, setV] = useState(() => {
@@ -2036,8 +2037,35 @@ function Progress({
       ch: "",
       wa: ""
     }),
-    [photos, setPhotos] = useState([]),
     [amsg, setAmsg] = useState("");
+  const [photos, setPhotos] = useLS("gu_photos", []);
+  const [srcs, setSrcs] = useState({});
+  const [pmsg, setPmsg] = useState("");
+  const FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+  useEffect(() => {
+    if (!FS || !photos.length) return;
+    let live = true;
+    (async () => {
+      const next = {};
+      for (const p of photos) {
+        if (!p.name) continue;
+        try {
+          const r = await FS.readFile({
+            path: p.name,
+            directory: "DATA"
+          });
+          next[p.id] = "data:image/jpeg;base64," + r.data;
+        } catch (e) {}
+      }
+      if (live) setSrcs(s => ({
+        ...s,
+        ...next
+      }));
+    })();
+    return () => {
+      live = false;
+    };
+  }, [photos.length]);
   const log = adj.log || [];
   const apply = e => {
     setAdj({
@@ -2069,13 +2097,69 @@ function Progress({
   const pick = e => {
     const f = e.target.files[0];
     if (!f) return;
+    const id = String(Date.now()),
+      name = "photos/" + id + ".jpg";
     const r = new FileReader();
-    r.onload = () => setPhotos(x => [...x, {
-      src: r.result,
-      d: today()
-    }]);
+    r.onload = async () => {
+      const url = String(r.result || ""),
+        b64 = url.slice(url.indexOf(",") + 1);
+      setPmsg("");
+      if (FS) {
+        try {
+          await FS.writeFile({
+            path: name,
+            data: b64,
+            directory: "DATA",
+            recursive: true
+          });
+          setPhotos(x => [...x, {
+            id,
+            d: today(),
+            name
+          }]);
+          setSrcs(s => ({
+            ...s,
+            [id]: url
+          }));
+          setPmsg("Foto guardada en el móvil.");
+        } catch (err) {
+          setPmsg("No pude guardar la foto.");
+        }
+        return;
+      }
+      try {
+        localStorage.setItem("gu_photo_" + id, url);
+        setPhotos(x => [...x, {
+          id,
+          d: today(),
+          name: ""
+        }]);
+        setPmsg("Foto guardada.");
+      } catch (err) {
+        setPmsg("Foto demasiado grande para el navegador. En el móvil sí se guarda.");
+      }
+    };
+    r.onerror = () => setPmsg("No pude leer la imagen.");
     r.readAsDataURL(f);
+    e.target.value = "";
   };
+  const removePhoto = async p => {
+    if (FS && p.name) {
+      try {
+        await FS.deleteFile({
+          path: p.name,
+          directory: "DATA"
+        });
+      } catch (e) {}
+    } else {
+      try {
+        localStorage.removeItem("gu_photo_" + p.id);
+      } catch (e) {}
+    }
+    setPhotos(x => x.filter(y => y.id !== p.id));
+    setPmsg("Foto borrada.");
+  };
+  const srcOf = p => p.name ? srcs[p.id] || "" : localStorage.getItem("gu_photo_" + p.id) || "";
   const L = {
     arm: "Brazo",
     sh: "Hombros",
@@ -2264,21 +2348,33 @@ function Progress({
     onChange: pick
   }), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-2"
-  }, "Las fotos solo se guardan mientras esta pesta\xF1a est\xE9 abierta."), /*#__PURE__*/React.createElement("div", {
+  }, FS ? "Se guardan dentro de la app y siguen ahí al cerrarla. Al desinstalar la app se borran." : "En el móvil se guardan dentro de la app. En el navegador, solo mientras la pestaña esté abierta."), pmsg && /*#__PURE__*/React.createElement("div", {
+    className: "small mt-1",
+    style: {
+      color: C.sage
+    }
+  }, pmsg), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-3 gap-2 mt-3"
-  }, photos.map((p, i) => /*#__PURE__*/React.createElement("div", {
-    key: i
+  }, photos.slice().reverse().map(p => /*#__PURE__*/React.createElement("div", {
+    key: p.id
   }, /*#__PURE__*/React.createElement("img", {
-    src: p.src,
+    src: srcOf(p),
     alt: "Foto del " + p.d,
     className: "w-full",
     style: {
       aspectRatio: "3 / 4",
-      objectFit: "cover"
+      objectFit: "cover",
+      border: "1px solid " + C.line
     }
   }), /*#__PURE__*/React.createElement("div", {
-    className: "small mute mt-1"
-  }, p.d))))));
+    className: "small mute num mt-1"
+  }, p.d.slice(8) + "/" + p.d.slice(5, 7)), /*#__PURE__*/React.createElement("button", {
+    className: "link",
+    style: {
+      color: C.mute
+    },
+    onClick: () => removePhoto(p)
+  }, "Quitar"))))));
 }
 function Backup() {
   const [mode, setMode] = useState(null),
@@ -2291,7 +2387,7 @@ function Backup() {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.indexOf("gu_") === 0) o[k] = localStorage.getItem(k);
+        if (k && k.indexOf("gu_") === 0 && !isPhotoKey(k)) o[k] = localStorage.getItem(k);
       }
     } catch (e) {}
     return JSON.stringify({
@@ -2394,7 +2490,7 @@ function Backup() {
   const restore = () => {
     if (!pending) return;
     try {
-      Object.keys(localStorage).filter(k => k.indexOf("gu_") === 0).forEach(k => localStorage.removeItem(k));
+      Object.keys(localStorage).filter(k => k.indexOf("gu_") === 0 && !isPhotoKey(k)).forEach(k => localStorage.removeItem(k));
       pending.keys.forEach(k => localStorage.setItem(k, pending.d[k]));
       setMsg("Datos restaurados. Recargando…");
       setTimeout(() => location.reload(), 600);
@@ -2411,7 +2507,7 @@ function Backup() {
     onClick: saveFile
   }, "Guardar archivo .json"), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Se guarda en la carpeta Documentos del m\xF3vil. Tambi\xE9n sirve para copiarlo a otro tel\xE9fono."), /*#__PURE__*/React.createElement("div", {
+  }, "Se guarda en la carpeta Documentos del m\xF3vil. Tambi\xE9n sirve para copiarlo a otro tel\xE9fono. Las fotos de progreso no van en el archivo."), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 mt-3"
   }, /*#__PURE__*/React.createElement("button", {
     className: "btn2",
