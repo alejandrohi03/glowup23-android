@@ -1394,7 +1394,7 @@ function RestTimer({
     onClick: () => setRest(null)
   }, "Parar el descanso") : /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-2"
-  }, "Marca una serie y arranca solo.")));
+  }, "Marca una serie y arranca con el descanso del ejercicio.")));
 }
 function VideoModal({
   ex,
@@ -1463,6 +1463,33 @@ function Training({
   const [sets, setSets] = useLS("gu_sets", {});
   const [log, setLog] = useLS("gu_log", []);
   const [week, setWeek] = useLS("gu_week", 1);
+  const [excfg, setExcfg] = useLS("gu_excfg", {});
+  const cfgOf = n => excfg[n] || {
+    mode: "rir",
+    val: 2,
+    rest: 90,
+    rm: 0
+  };
+  const setCfg = (n, patch) => setExcfg(o => ({
+    ...o,
+    [n]: {
+      ...(o[n] || {
+        mode: "rir",
+        val: 2,
+        rest: 90,
+        rm: 0
+      }),
+      ...patch
+    }
+  }));
+  const swapMode = (n, m) => {
+    const c = cfgOf(n),
+      v = m === "rir" ? c.val > 5 ? 2 : c.val : m === "rpe" ? c.val < 6 || c.val > 10 ? 8 : c.val : c.val < 40 ? 75 : c.val;
+    setCfg(n, {
+      mode: m,
+      val: v
+    });
+  };
   const [open, setOpen] = useState(null);
   const [vid, setVid] = useState(null);
   const day = plan[Math.min(d, plan.length - 1)];
@@ -1529,9 +1556,10 @@ function Training({
     }]);
     if (!on) {
       primeAudio();
+      const len = cfgOf(e).rest || 90;
       setRest({
-        end: Date.now() + restLen * 1000,
-        tot: restLen
+        end: Date.now() + len * 1000,
+        tot: len
       });
     }
   };
@@ -1566,7 +1594,7 @@ function Training({
     className: "small mute num"
   }, nDone, " / ", total, " series")), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos y descansa de 60 a 90 segundos entre series."), /*#__PURE__*/React.createElement("div", {
+  }, "Semana ", week, ". ", profile.place === "home" ? "En casa" : "En el gimnasio", ". Calienta 5 minutos. El descanso de cada ejercicio est\xE1 en su fila."), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
   }, "Marca cada serie con su peso y sus repeticiones. Se guardan al momento.")), /*#__PURE__*/React.createElement(RestTimer, {
     rest: rest,
@@ -1590,7 +1618,90 @@ function Training({
       style: {
         color: inf.ps.length && inf.top ? C.ochre : C.mute
       }
-    }, inf.why), /*#__PURE__*/React.createElement("div", {
+    }, inf.why), (() => {
+      const cfg = cfgOf(e[0]),
+        rm = +cfg.rm || 0,
+        v = +cfg.val || 0;
+      const load = cfg.mode === "rm" && rm > 0 ? Math.round(rm * v / 100 / 2.5) * 2.5 : 0;
+      const hint = cfg.mode === "rm" ? rm > 0 ? "Carga al " + fmt(v) + "% de tu máximo: " + fmt(load) + " kg." : "Escribe tu peso máximo para calcular la carga." : cfg.mode === "rpe" ? v >= 10 ? "Esfuerzo máximo, sin repeticiones de sobra." : "Esfuerzo " + fmt(v) + " de 10. 10 es el fallo." : v <= 0 ? "Sin repeticiones de sobra." : "Te quedan " + fmt(v) + (v === 1 ? " repetición" : " repeticiones") + " antes del fallo.";
+      return /*#__PURE__*/React.createElement("div", {
+        className: "mt-2"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center gap-2"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "small mute",
+        style: {
+          width: 62,
+          flex: "0 0 auto"
+        }
+      }, "Intensidad"), [["rir", "RIR"], ["rpe", "RPE"], ["rm", "%RM"]].map(m => /*#__PURE__*/React.createElement("button", {
+        key: m[0],
+        className: "chip",
+        "data-on": cfg.mode === m[0] ? 1 : 0,
+        onClick: () => swapMode(e[0], m[0]),
+        "aria-pressed": cfg.mode === m[0]
+      }, m[1])), /*#__PURE__*/React.createElement("input", {
+        className: "setin",
+        style: {
+          marginLeft: "auto"
+        },
+        type: "number",
+        inputMode: "numeric",
+        value: cfg.val,
+        onChange: ev => setCfg(e[0], {
+          val: +ev.target.value || 0
+        }),
+        "aria-label": "Intensidad de " + e[0]
+      })), cfg.mode === "rm" && /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center gap-2 mt-1"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "small mute",
+        style: {
+          width: 62,
+          flex: "0 0 auto"
+        }
+      }, "1RM"), /*#__PURE__*/React.createElement("input", {
+        className: "setin",
+        type: "number",
+        step: "2.5",
+        inputMode: "decimal",
+        value: cfg.rm || "",
+        placeholder: "0",
+        onChange: ev => setCfg(e[0], {
+          rm: +ev.target.value || 0
+        }),
+        "aria-label": "Peso máximo de " + e[0]
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "small mute"
+      }, "kg"), load > 0 && /*#__PURE__*/React.createElement("span", {
+        className: "small num",
+        style: {
+          color: C.sage,
+          marginLeft: "auto"
+        }
+      }, fmt(load), " kg")), /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center gap-2 mt-1"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "small mute",
+        style: {
+          width: 62,
+          flex: "0 0 auto"
+        }
+      }, "Descanso"), /*#__PURE__*/React.createElement("input", {
+        className: "setin",
+        type: "number",
+        inputMode: "numeric",
+        value: cfg.rest,
+        onChange: ev => setCfg(e[0], {
+          rest: +ev.target.value || 0
+        }),
+        "aria-label": "Descanso de " + e[0] + " en segundos"
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "small mute"
+      }, "s entre series")), /*#__PURE__*/React.createElement("div", {
+        className: "small mute mt-1"
+      }, hint));
+    })(), /*#__PURE__*/React.createElement("div", {
       className: "mt-2"
     }, Array.from({
       length: inf.sp.n
@@ -1653,6 +1764,8 @@ function Training({
   }, /*#__PURE__*/React.createElement("div", {
     className: "ttl"
   }, "Progresi\xF3n con datos reales"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "RIR = repeticiones que te quedan antes del fallo. RPE = esfuerzo de 1 a 10. %RM = porcentaje de tu peso m\xE1ximo. El descanso se guarda por ejercicio y arranca al marcar la serie."), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
   }, "Cada serie guardada lleva fecha, peso y repeticiones. La pr\xF3xima semana la app compara con esa sesi\xF3n. Si llegaste al tope de repeticiones en todas las series, propone 2,5 kg m\xE1s. Si falt\xF3 alguna, propone repetir."), /*#__PURE__*/React.createElement("button", {
     className: "btn2 mt-3",

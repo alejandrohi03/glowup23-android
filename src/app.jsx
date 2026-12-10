@@ -362,7 +362,7 @@ function RestTimer({rest,setRest,len,setLen}){
     <Ring v={rest?left:0} max={rest?rest.tot:len} size={88} color={rest?C.ochre:C.line} label={left+" s"} sub="descanso"/>
     <div className="flex-1"><div className="flex gap-2"><button className="btn2" style={{flex:1}} onClick={()=>start(60)}>60 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(90)}>90 s</button><button className="btn2" style={{flex:1}} onClick={()=>start(120)}>120 s</button></div>
       {rest?<button className="btn-ghost mt-2" onClick={()=>setRest(null)}>Parar el descanso</button>
-        :<div className="small mute mt-2">Marca una serie y arranca solo.</div>}</div>
+        :<div className="small mute mt-2">Marca una serie y arranca con el descanso del ejercicio.</div>}</div>
   </div>;
 }
 
@@ -390,6 +390,10 @@ function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
   const [sets,setSets]=useLS("gu_sets",{});
   const [log,setLog]=useLS("gu_log",[]);
   const [week,setWeek]=useLS("gu_week",1);
+  const [excfg,setExcfg]=useLS("gu_excfg",{});
+  const cfgOf=n=>excfg[n]||{mode:"rir",val:2,rest:90,rm:0};
+  const setCfg=(n,patch)=>setExcfg(o=>({...o,[n]:{...(o[n]||{mode:"rir",val:2,rest:90,rm:0}),...patch}}));
+  const swapMode=(n,m)=>{const c=cfgOf(n),v=m==="rir"?(c.val>5?2:c.val):m==="rpe"?(c.val<6||c.val>10?8:c.val):(c.val<40?75:c.val);setCfg(n,{mode:m,val:v})};
   const [open,setOpen]=useState(null);
   const [vid,setVid]=useState(null);
   const day=plan[Math.min(d,plan.length-1)];
@@ -418,7 +422,7 @@ function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
   const toggle=(i,si)=>{const e=day.ex[i][0],v=val(i,si),on=rec(e,si);
     const keep=log.filter(x=>!(x.d===today()&&x.day===d&&x.ex===e&&x.set===si));
     setLog(on?keep:[...keep,{d:today(),day:d,ex:e,set:si,w:v.w,r:v.r}]);
-    if(!on){primeAudio();setRest({end:Date.now()+restLen*1000,tot:restLen})}
+    if(!on){primeAudio();const len=cfgOf(e).rest||90;setRest({end:Date.now()+len*1000,tot:len})}
   };
   const total=day.ex.reduce((a,e)=>a+parseSets(e[1]).n,0);
   const nDone=todayLog.filter(x=>day.ex.some(e=>e[0]===x.ex)).length;
@@ -428,7 +432,7 @@ function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
     <div className="flex gap-2 overflow-x-auto pb-1">{plan.map((x,i)=><button key={i} className="seg" style={{flex:"0 0 auto",padding:"10px 16px",fontSize:15}} data-on={i===d?1:0} onClick={()=>setD(i)}>{x.n.split(" · ")[0]}</button>)}</div>
     <div>
       <div className="flex justify-between items-baseline"><div className="ttl">{day.n}</div><div className="small mute num">{nDone} / {total} series</div></div>
-      <div className="small mute mt-1">Semana {week}. {profile.place==="home"?"En casa":"En el gimnasio"}. Calienta 5 minutos y descansa de 60 a 90 segundos entre series.</div>
+      <div className="small mute mt-1">Semana {week}. {profile.place==="home"?"En casa":"En el gimnasio"}. Calienta 5 minutos. El descanso de cada ejercicio está en su fila.</div>
       <div className="small mute mt-1">Marca cada serie con su peso y sus repeticiones. Se guardan al momento.</div>
     </div>
     <RestTimer rest={rest} setRest={setRest} len={restLen} setLen={setRestLen}/>
@@ -437,6 +441,30 @@ function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
         <div className="ttl">{e[0]}</div>
         <div className="small mute mt-0.5">{e[1]}{inf.ps.length?" · Semana pasada ("+lastD.slice(8)+"/"+lastD.slice(5,7)+"): "+inf.ps.map(s=>fmt(s.w)+"×"+s.r).join(", "):""}</div>
         <div className="small mt-1" style={{color:inf.ps.length&&inf.top?C.ochre:C.mute}}>{inf.why}</div>
+        {(()=>{const cfg=cfgOf(e[0]),rm=+cfg.rm||0,v=+cfg.val||0;
+          const load=cfg.mode==="rm"&&rm>0?Math.round(rm*v/100/2.5)*2.5:0;
+          const hint=cfg.mode==="rm"?(rm>0?"Carga al "+fmt(v)+"% de tu máximo: "+fmt(load)+" kg.":"Escribe tu peso máximo para calcular la carga.")
+            :cfg.mode==="rpe"?(v>=10?"Esfuerzo máximo, sin repeticiones de sobra.":"Esfuerzo "+fmt(v)+" de 10. 10 es el fallo.")
+            :(v<=0?"Sin repeticiones de sobra.":"Te quedan "+fmt(v)+(v===1?" repetición":" repeticiones")+" antes del fallo.");
+          return <div className="mt-2">
+            <div className="flex items-center gap-2">
+              <span className="small mute" style={{width:62,flex:"0 0 auto"}}>Intensidad</span>
+              {[["rir","RIR"],["rpe","RPE"],["rm","%RM"]].map(m=><button key={m[0]} className="chip" data-on={cfg.mode===m[0]?1:0} onClick={()=>swapMode(e[0],m[0])} aria-pressed={cfg.mode===m[0]}>{m[1]}</button>)}
+              <input className="setin" style={{marginLeft:"auto"}} type="number" inputMode="numeric" value={cfg.val} onChange={ev=>setCfg(e[0],{val:+ev.target.value||0})} aria-label={"Intensidad de "+e[0]}/>
+            </div>
+            {cfg.mode==="rm"&&<div className="flex items-center gap-2 mt-1">
+              <span className="small mute" style={{width:62,flex:"0 0 auto"}}>1RM</span>
+              <input className="setin" type="number" step="2.5" inputMode="decimal" value={cfg.rm||""} placeholder="0" onChange={ev=>setCfg(e[0],{rm:+ev.target.value||0})} aria-label={"Peso máximo de "+e[0]}/>
+              <span className="small mute">kg</span>
+              {load>0&&<span className="small num" style={{color:C.sage,marginLeft:"auto"}}>{fmt(load)} kg</span>}
+            </div>}
+            <div className="flex items-center gap-2 mt-1">
+              <span className="small mute" style={{width:62,flex:"0 0 auto"}}>Descanso</span>
+              <input className="setin" type="number" inputMode="numeric" value={cfg.rest} onChange={ev=>setCfg(e[0],{rest:+ev.target.value||0})} aria-label={"Descanso de "+e[0]+" en segundos"}/>
+              <span className="small mute">s entre series</span>
+            </div>
+            <div className="small mute mt-1">{hint}</div>
+          </div>})()}
         <div className="mt-2">{Array.from({length:inf.sp.n}).map((_,si)=>{const v=val(i,si),on=rec(e[0],si);return <div className="set" key={si}>
           <span className="small mute" style={{width:34}}>S{si+1}</span>
           <input className="setin" type="number" step="2.5" inputMode="decimal" value={v.w} onChange={ev=>put(i,si,{w:+ev.target.value||0})} aria-label={"Peso de la serie "+(si+1)+" de "+e[0]}/>
@@ -449,7 +477,7 @@ function Training({setTrain,plan,profile,rest,setRest,restLen,setRestLen}){
         {open===i&&<div className="small mt-2">{e[3]}</div>}
       </div>})}
     </div>
-    <div className="card"><div className="ttl">Progresión con datos reales</div><div className="small mute mt-1">Cada serie guardada lleva fecha, peso y repeticiones. La próxima semana la app compara con esa sesión. Si llegaste al tope de repeticiones en todas las series, propone 2,5 kg más. Si faltó alguna, propone repetir.</div><button className="btn2 mt-3" onClick={closeWeek}>Cerrar semana {week}</button></div>
+            <div className="card"><div className="ttl">Progresión con datos reales</div><div className="small mute mt-1">RIR = repeticiones que te quedan antes del fallo. RPE = esfuerzo de 1 a 10. %RM = porcentaje de tu peso máximo. El descanso se guarda por ejercicio y arranca al marcar la serie.</div><div className="small mute mt-1">Cada serie guardada lleva fecha, peso y repeticiones. La próxima semana la app compara con esa sesión. Si llegaste al tope de repeticiones en todas las series, propone 2,5 kg más. Si faltó alguna, propone repetir.</div><button className="btn2 mt-3" onClick={closeWeek}>Cerrar semana {week}</button></div>
     {vid&&<VideoModal ex={vid} onClose={()=>setVid(null)}/>}
   </div>;
 }
