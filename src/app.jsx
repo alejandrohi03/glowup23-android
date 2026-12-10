@@ -2,6 +2,8 @@ const {useState,useEffect}=React;
 const today=()=>new Date().toISOString().slice(0,10);
 const C={ochre:"#E0A34A",sage:"#8FAF95",bone:"#F0E7D8",line:"#3A3228",mute:"#A79A86"};
 const fmt=n=>(Math.round(n*10)/10).toString().replace(".",",");
+const dAgo=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
 function useLS(k,d){
   const [v,setV]=useState(()=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}});
   useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},[v]);
@@ -121,22 +123,24 @@ const GUIDE=[
  ["¿Qué es la sobrecarga progresiva?","Para que el músculo crezca debe recibir un estímulo mayor que el anterior. Cada semana intenta un poco más: una o dos repeticiones, 2,5 kg o mejor técnica. Si completas todas las series con buena forma, sube peso la semana siguiente. Anota todo: lo que no se mide no progresa."],
  ["Cómo contar proteína fácilmente","Apunta a 0,4-0,5 g por kg de peso en cada una de 4 comidas. Referencias: 150 g de pollo son unos 45 g, 3 huevos unos 19 g, una lata de atún unos 26 g, 250 g de queso batido unos 30 g. Repite tres o cuatro comidas base y el conteo se vuelve automático."],
  ["Sueño y recuperación","Dormir menos de 6 h reduce la testosterona, la recuperación y aumenta el hambre. Apunta a 7-9 h, con horarios regulares, sin pantallas 1 h antes y habitación oscura y fresca. Es tan importante como entrenar."],
+ ["Cómo se ajustan tus calorías","Cada siete días miro la tendencia de tu peso de las dos últimas semanas. Si bajas menos de 0,4 kg por semana con la meta de perder grasa, quito 150 kcal. Si bajas más rápido, añado 150 kcal. En ganancia de músculo es al revés: la meta es subir 0,25 kg por semana. Nunca bajo de tu gasto en reposo ni cambio más de 400 kcal. El aviso sale en Inicio y el historial en Progreso."],
  ["Cardio y pesas","Las pesas son la base: construyen músculo y suben tu gasto en reposo. El cardio suma (8-10 mil pasos al día, dos sesiones suaves por semana), pero no sustituye a la fuerza. No se puede quemar grasa localizada: el déficit calórico decide."],
  ["Por qué el peso no baja todos los días","El agua, la sal y la digestión cambian el peso 1-2 kg de un día a otro. Mide siempre en las mismas condiciones: en ayunas, después del baño y sin ropa. Mira la media de la semana, no el dato de un día."]
 ];
 const QUOTES=["La disciplina vence a la motivación.","1% mejor cada día.","Tu yo de dentro de 12 meses te lo agradecerá.","No tienes que ser extremo, solo constante.","Hoy suma. Mañana se nota."];
 
 /* ---------- cálculos ---------- */
-function calcTargets(p){
+function calcTargets(p,adj=0){
   const bmr=Math.round(10*p.weight+6.25*p.height-5*p.age+(p.sex==="m"?5:-161));
   const tdee=Math.round(bmr*(+p.activity||1.55));
   const f=p.goal==="deficit"?0.82:p.goal==="surplus"?1.1:1;
-  const kcal=Math.round(tdee*f/10)*10;
+  const base=Math.round(tdee*f/10)*10;
+  const kcal=Math.max(Math.round(bmr*1.05/10)*10,Math.round((base+(+adj||0))/10)*10);
   const prot=Math.round(p.weight*(p.goal==="deficit"?2.2:1.8));
   const fat=Math.round(p.weight*0.9);
   const carbs=Math.max(60,Math.round((kcal-prot*4-fat*9)/4));
   const water=Math.round(p.weight*35/500)*500;
-  return {bmr,tdee,kcal,prot,fat,carbs,water};
+  return {bmr,tdee,kcal,base,prot,fat,carbs,water};
 }
 function setsFor(p,g){
   if(g==="core")return "3×30 s";
@@ -158,6 +162,37 @@ function buildPlan(p){
       return [e.n,setsFor(p,g),e.w,e.c,e.v];
     })
   }));
+}
+
+/* ---------- ajuste semanal ---------- */
+function weightTrend(weights){
+  const cut=dAgo(14);
+  const ws=weights.filter(x=>x.d>=cut).sort((a,b)=>a.d.localeCompare(b.d));
+  if(ws.length<3||daysBetween(ws[0].d,ws[ws.length-1].d)<5)return null;
+  const n=ws.length,xs=ws.map(x=>daysBetween(ws[0].d,x.d));
+  const mx=xs.reduce((a,b)=>a+b,0)/n,my=ws.reduce((a,x)=>a+x.w,0)/n;
+  let num=0,den=0;
+  xs.forEach((x,i)=>{const dx=x-mx;num+=dx*(ws[i].w-my);den+=dx*dx});
+  if(!den)return null;
+  return {rate:+(num/den*7).toFixed(2),n};
+}
+function weeklyDecision(profile,weights,adj){
+  const t=weightTrend(weights);
+  if(!t)return null;
+  const want=profile.goal==="deficit"?-0.4:profile.goal==="surplus"?0.25:0;
+  const err=t.rate-want,tol=profile.goal==="maintain"?0.2:0.15;
+  const T0=calcTargets(profile);
+  const cur=+(adj.delta||0);
+  let next=cur+(err>tol?-150:err<-tol?150:0);
+  next=Math.max(next,Math.ceil((T0.bmr*1.05-T0.base)/10)*10);
+  next=Math.max(-400,Math.min(400,next));
+  return {rate:t.rate,want,step:next-cur,delta:next,changed:next!==cur,kcal:T0.base+next};
+}
+function trendText(profile,e){
+  const r=Math.abs(e.trend).toFixed(1).replace(".",",");
+  const move=Math.abs(e.trend)<0.05?"Tu peso se mantiene":(e.trend>0?"Tu peso sube "+r+" kg por semana":"Tu peso baja "+r+" kg por semana");
+  const aim=profile.goal==="deficit"?"La meta es bajar 0,4 kg por semana.":profile.goal==="surplus"?"La meta es subir 0,25 kg por semana.":"La meta es mantener el peso.";
+  return move+". "+aim;
 }
 
 /* ---------- piezas ---------- */
@@ -269,7 +304,7 @@ function Onboarding({initial,edit,onDone,onCancel}){
 }
 
 /* ---------- inicio ---------- */
-function Dashboard({profile,T,day,setDay,streak,weights,markDone,doneToday,plan}){
+function Dashboard({profile,T,day,setDay,streak,weights,markDone,doneToday,plan,notice,onDismiss}){
   const prot=day.food.reduce((a,f)=>a+f.p,0);
   const w=weights.length?weights[weights.length-1].w:profile.weight;
   const start=weights.length?weights[0].w:profile.weight;
@@ -279,6 +314,12 @@ function Dashboard({profile,T,day,setDay,streak,weights,markDone,doneToday,plan}
   const items=[[plan[0].n,day.train,()=>setDay({train:!day.train})],["Proteína restante "+Math.max(0,T.prot-Math.round(prot))+" g",prot>=T.prot,()=>{}],["Agua "+fmt(day.water/1000)+" de "+(T.water/1000).toFixed(1)+" L",day.water>=T.water,()=>{}],["Descanso de 7 a 9 h",day.sleep,()=>setDay({sleep:!day.sleep})]];
   const n=items.filter(i=>i[1]).length;
   return <div className="space-y-5">
+    {notice&&<section className="card" style={{borderLeft:"3px solid "+C.ochre}}>
+      <div className="ttl">Revisión semanal</div>
+      <div className="small mt-1">{trendText(profile,notice)}</div>
+      <div className="small mt-1">{notice.step===0?"Las calorías no cambian: "+notice.kcal+" kcal al día.":"Las calorías "+(notice.step>0?"suben":"bajan")+" "+Math.abs(notice.step)+" kcal. Ahora "+notice.kcal+" kcal al día."}</div>
+      <button className="link" style={{marginTop:8}} onClick={onDismiss}>Entendido</button>
+    </section>}
     <section>
       <div className="small mute">{profile.name?"Hola, "+profile.name+".":"Hoy."} Plan para {goalTxt.toLowerCase()}.</div>
       <div className="num" style={{fontSize:66,fontWeight:800,marginTop:2}}>{fmt(w)}<span className="disp" style={{fontSize:18,color:C.mute,marginLeft:6}}>kg</span></div>
@@ -449,8 +490,11 @@ function Nutrition({day,setDay,T,profile,plan}){
   </div>;
 }
 
-function Progress({weights,setWeights,meas,setMeas,profile}){
-  const [nw,setNw]=useState(""),[m,setM]=useState({arm:"",sh:"",ch:"",wa:""}),[photos,setPhotos]=useState([]);
+function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
+  const [nw,setNw]=useState(""),[m,setM]=useState({arm:"",sh:"",ch:"",wa:""}),[photos,setPhotos]=useState([]),[amsg,setAmsg]=useState("");
+  const log=adj.log||[];
+  const apply=e=>{setAdj({delta:e.delta,log:[...log,e].slice(-12)});setAmsg(e.step===0?"Revisado. Las calorías no cambian: "+e.kcal+" kcal al día.":"Revisado. Ahora "+e.kcal+" kcal al día.")};
+  const check=()=>{const d=weeklyDecision(profile,weights,adj);if(!d)return setAmsg("Necesito al menos 3 pesajes en los últimos 14 días, con 5 días entre el primero y el último.");apply({d:today(),trend:d.rate,step:d.step,delta:d.delta,kcal:d.kcal})};
   const start=weights.length?weights[0]:{d:today(),w:profile.weight};
   const cur=weights.length?weights[weights.length-1].w:profile.weight;
   const left=+(cur-profile.target).toFixed(1);
@@ -470,6 +514,17 @@ function Progress({weights,setWeights,meas,setMeas,profile}){
         <div className="py-3" style={{borderLeft:"1px solid "+C.line,paddingLeft:12}}><div className="num" style={{fontSize:24,fontWeight:700,color:C.ochre}}>{fmt(cur)}</div><div className="small mute">ahora</div></div>
         <div className="py-3" style={{borderLeft:"1px solid "+C.line,paddingLeft:12}}><div className="num" style={{fontSize:24,fontWeight:700,color:C.sage}}>{fmt(profile.target)}</div><div className="small mute">meta</div></div>
       </div>
+    </div>
+    <div>
+      <div className="ttl">Ajuste de calorías</div>
+      <div className="small mute mt-1">Cada semana miro tu tendencia de peso y cambio las calorías si hace falta. Ahora comes {T.kcal} kcal al día{adj.delta?(adj.delta>0?" ("+adj.delta+" kcal más que el cálculo base)":" ("+Math.abs(adj.delta)+" kcal menos que el cálculo base)"):""}.</div>
+      {log.length>0&&<div className="mt-2">{log.slice(-3).reverse().map((e,i)=><div key={i} className="row small">
+        <span style={{flex:1}}>{e.d}</span>
+        <span className="mute num">{Math.abs(e.trend)<0.05?"igual":(e.trend>0?"sube ":"baja ")+Math.abs(e.trend).toFixed(1).replace(".",",")+" kg/sem"}</span>
+        <span className="num" style={{marginLeft:12,color:e.step<0?C.ochre:e.step>0?C.sage:C.mute}}>{e.step===0?"sin cambio":(e.step>0?"+":"")+e.step+" kcal"}</span>
+      </div>)}</div>}
+      <div className="flex gap-2 mt-3"><button className="btn2" style={{flex:1}} onClick={check}>Revisar ahora</button>{!!adj.delta&&<button className="btn2" style={{flex:1}} onClick={()=>apply({d:today(),trend:log.length?log[log.length-1].trend:0,step:-adj.delta,delta:0,kcal:calcTargets(profile).kcal})}>Quitar el ajuste</button>}</div>
+      {amsg&&<div className="small mt-2" style={{color:C.sage}}>{amsg}</div>}
     </div>
     <div>
       <div className="ttl mb-2">Medidas semanales (cm)</div>
@@ -529,14 +584,29 @@ function App(){
   const [meas,setMeas]=useLS("gu_meas",[]);
   const [,setStart]=useLS("gu_start",today());
   const [streakDates,setSD]=useLS("gu_streak",[]);
+  const [adj,setAdj]=useLS("gu_adj",{delta:0,log:[]});
   const [tab,setTab]=useState("home");
   const [edit,setEdit]=useState(false);
+  const [notice,setNotice]=useState(null);
+
+  useEffect(()=>{
+    if(!profile)return;
+    const log=adj.log||[];
+    const last=log.length?log[log.length-1].d:null;
+    if(last&&daysBetween(last,today())<7)return;
+    const d=weeklyDecision(profile,weights,adj);
+    if(!d)return;
+    const e={d:today(),trend:d.rate,step:d.step,delta:d.delta,kcal:d.kcal};
+    setAdj({delta:d.delta,log:[...log,e].slice(-12)});
+    setNotice(e);
+  },[]);
 
   if(!profile||edit)return <Onboarding initial={profile||null} edit={!!profile}
-    onDone={p=>{setProfile(p);if(!weights.length)setWeights([{d:today(),w:p.weight}]);setStart(today());setEdit(false)}}
+    onDone={p=>{setProfile(p);if(!weights.length)setWeights([{d:today(),w:p.weight}]);setStart(today());setEdit(false);
+      if(adj.delta)setAdj({delta:0,log:[...(adj.log||[]),{d:today(),trend:0,step:-adj.delta,delta:0,kcal:calcTargets(p).kcal}]})}}
     onCancel={()=>setEdit(false)}/>;
 
-  const T=calcTargets(profile),plan=buildPlan(profile);
+  const T=calcTargets(profile,adj.delta||0),plan=buildPlan(profile);
   const day={food:[],water:0,sleep:false,train:false,...(days[today()]||{})};
   const setDay=p=>setDays(d=>({...d,[today()]:{food:[],water:0,sleep:false,train:false,...(d[today()]||{}),...p}}));
   let streak=0;{const s=new Set(streakDates);const dt=new Date();if(!s.has(today()))dt.setDate(dt.getDate()-1);while(s.has(dt.toISOString().slice(0,10))){streak++;dt.setDate(dt.getDate()-1)}}
@@ -548,10 +618,10 @@ function App(){
       <button className="btn2" style={{minHeight:34,padding:"0 12px",fontSize:13}} onClick={()=>setEdit(true)}>Perfil</button>
     </header>
     <main className="px-4 mt-5">
-      {tab==="home"&&<Dashboard profile={profile} T={T} day={day} setDay={setDay} streak={streak} weights={weights} markDone={()=>setSD([...streakDates,today()])} doneToday={streakDates.includes(today())} plan={plan}/>}
+      {tab==="home"&&<Dashboard profile={profile} T={T} day={day} setDay={setDay} streak={streak} weights={weights} markDone={()=>setSD([...streakDates,today()])} doneToday={streakDates.includes(today())} plan={plan} notice={notice} onDismiss={()=>setNotice(null)}/>}
       {tab==="train"&&<Training setTrain={()=>!day.train&&setDay({train:true})} plan={plan} profile={profile}/>}
       {tab==="nutri"&&<Nutrition day={day} setDay={setDay} T={T} profile={profile} plan={plan}/>}
-      {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile}/>}
+      {tab==="prog"&&<Progress weights={weights} setWeights={setWeights} meas={meas} setMeas={setMeas} profile={profile} T={T} adj={adj} setAdj={setAdj}/>}
       {tab==="guide"&&<Guide profile={profile} onEdit={()=>setEdit(true)}/>}
     </main>
     <nav className="tabbar"><div>{tabs.map(t=><button key={t[0]} className="tab" data-on={tab===t[0]?1:0} onClick={()=>setTab(t[0])}>{t[1]}</button>)}</div></nav>
