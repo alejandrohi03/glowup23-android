@@ -1,4 +1,4 @@
-const {useState,useEffect}=React;
+const {useState,useEffect,useRef}=React;
 const today=()=>new Date().toISOString().slice(0,10);
 const C={ochre:"#E0A34A",sage:"#8FAF95",bone:"#F0E7D8",line:"#3A3228",mute:"#A79A86"};
 const fmt=n=>(Math.round(n*10)/10).toString().replace(".",",");
@@ -573,15 +573,51 @@ function Progress({weights,setWeights,meas,setMeas,profile,T,adj,setAdj}){
 
 function Backup(){
   const [mode,setMode]=useState(null),[txt,setTxt]=useState(""),[msg,setMsg]=useState(""),[pending,setPending]=useState(null);
+  const fileRef=useRef(null);
   const snapshot=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("gu_")===0)o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify({app:"glowup23",formato:1,fecha:today(),datos:o})};
   const copy=async()=>{const s=snapshot();try{await navigator.clipboard.writeText(s);setMsg("Copia copiada. Pégala en una nota o envíatela por correo.")}catch(e){setTxt(s);setMode("exporto");setMsg("Copia el texto del recuadro y guárdalo.")}};
-  const check=()=>{try{const o=JSON.parse(txt);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa Reemplazar si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
+  const checkText=s=>{try{const o=JSON.parse(s);const d=o&&(o.datos||o.data);if(!d||typeof d!=="object")return setMsg("Ese texto no es una copia válida.");const keys=Object.keys(d).filter(k=>k.indexOf("gu_")===0);if(!keys.length)return setMsg("La copia no tiene datos de la app.");setPending({keys,d});setMsg("Copia de "+(o.fecha||"fecha desconocida")+" con "+keys.length+" bloques de datos. Pulsa Reemplazar si es la correcta.")}catch(e){setMsg("No se pudo leer el texto. Revisa que esté completo.")}};
+  const check=()=>checkText(txt);
+  const saveFile=async()=>{
+    const s=snapshot(),name="glowup-"+today()+".json";
+    const F=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem;
+    if(F){
+      try{
+        await F.writeFile({path:"GlowUp23/"+name,data:s,directory:"DOCUMENTS",encoding:"utf8",recursive:true});
+        setMsg("Copia guardada en Documentos/GlowUp23/"+name+".");return;
+      }catch(e){}
+      try{
+        await F.writeFile({path:name,data:s,directory:"EXTERNAL",encoding:"utf8",recursive:true});
+        setMsg("Copia guardada en la carpeta de la app: "+name+". Ábrela con un explorador de archivos.");return;
+      }catch(e){}
+    }
+    try{
+      const b=new Blob([s],{type:"application/json"}),a=document.createElement("a");
+      a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+      setMsg("Archivo descargado: "+name+".");
+    }catch(e){setMsg("No pude guardar el archivo. Usa Copiar o Ver texto.")}
+  };
+  const openFile=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{const s=String(r.result||"");setTxt(s);setMode("importa");setPending(null);setMsg("");checkText(s)};
+    r.onerror=()=>setMsg("No pude leer el archivo.");
+    r.readAsText(f);
+    e.target.value="";
+  };
   const restore=()=>{if(!pending)return;try{Object.keys(localStorage).filter(k=>k.indexOf("gu_")===0).forEach(k=>localStorage.removeItem(k));pending.keys.forEach(k=>localStorage.setItem(k,pending.d[k]));setMsg("Datos restaurados. Recargando…");setTimeout(()=>location.reload(),600)}catch(e){setMsg("No se pudieron guardar los datos.")}};
   return <div>
     <div className="ttl">Copia de seguridad</div>
     <div className="small mute mt-1">Tus datos solo están en este móvil. Haz una copia antes de desinstalar la app o de cambiar de teléfono.</div>
-    <div className="flex gap-2 mt-3"><button className="btn" style={{flex:1}} onClick={copy}>Copiar</button><button className="btn2" style={{flex:1}} onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
-    <button className="btn2 w-full mt-2" onClick={()=>{setTxt("");setMode(mode==="importa"?null:"importa");setPending(null);setMsg("")}}>Restaurar una copia</button>
+    <button className="btn w-full mt-3" onClick={saveFile}>Guardar archivo .json</button>
+    <div className="small mute mt-1">Se guarda en la carpeta Documentos del móvil. También sirve para copiarlo a otro teléfono.</div>
+    <div className="flex gap-2 mt-3"><button className="btn2" style={{flex:1}} onClick={copy}>Copiar</button><button className="btn2" style={{flex:1}} onClick={()=>{setTxt(snapshot());setMode(mode==="exporto"?null:"exporto");setPending(null);setMsg("")}}>Ver texto</button></div>
+    <div className="flex gap-2 mt-2">
+      <button className="btn2" style={{flex:1}} onClick={()=>fileRef.current&&fileRef.current.click()}>Abrir archivo .json</button>
+      <button className="btn2" style={{flex:1}} onClick={()=>{setTxt("");setMode(mode==="importa"?null:"importa");setPending(null);setMsg("")}}>Pegar una copia</button>
+    </div>
+    <input ref={fileRef} type="file" accept="*/*" style={{display:"none"}} onChange={openFile}/>
     {mode==="exporto"&&<textarea readOnly value={txt} className="mt-3" style={{height:120}}/>}
     {mode==="importa"&&<div><textarea value={txt} onChange={e=>{setTxt(e.target.value);setPending(null);setMsg("")}} placeholder="Pega aquí el texto de tu copia" className="mt-3" style={{height:120}}/>
       <div className="flex gap-2 mt-3"><button className="btn2" style={{flex:1}} onClick={check}>Comprobar</button>

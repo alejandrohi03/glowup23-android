@@ -1,6 +1,7 @@
 const {
   useState,
-  useEffect
+  useEffect,
+  useRef
 } = React;
 const today = () => new Date().toISOString().slice(0, 10);
 const C = {
@@ -2203,6 +2204,7 @@ function Backup() {
     [txt, setTxt] = useState(""),
     [msg, setMsg] = useState(""),
     [pending, setPending] = useState(null);
+  const fileRef = useRef(null);
   const snapshot = () => {
     const o = {};
     try {
@@ -2229,9 +2231,9 @@ function Backup() {
       setMsg("Copia el texto del recuadro y guárdalo.");
     }
   };
-  const check = () => {
+  const checkText = s => {
     try {
-      const o = JSON.parse(txt);
+      const o = JSON.parse(s);
       const d = o && (o.datos || o.data);
       if (!d || typeof d !== "object") return setMsg("Ese texto no es una copia válida.");
       const keys = Object.keys(d).filter(k => k.indexOf("gu_") === 0);
@@ -2244,6 +2246,69 @@ function Backup() {
     } catch (e) {
       setMsg("No se pudo leer el texto. Revisa que esté completo.");
     }
+  };
+  const check = () => checkText(txt);
+  const saveFile = async () => {
+    const s = snapshot(),
+      name = "glowup-" + today() + ".json";
+    const F = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if (F) {
+      try {
+        await F.writeFile({
+          path: "GlowUp23/" + name,
+          data: s,
+          directory: "DOCUMENTS",
+          encoding: "utf8",
+          recursive: true
+        });
+        setMsg("Copia guardada en Documentos/GlowUp23/" + name + ".");
+        return;
+      } catch (e) {}
+      try {
+        await F.writeFile({
+          path: name,
+          data: s,
+          directory: "EXTERNAL",
+          encoding: "utf8",
+          recursive: true
+        });
+        setMsg("Copia guardada en la carpeta de la app: " + name + ". Ábrela con un explorador de archivos.");
+        return;
+      } catch (e) {}
+    }
+    try {
+      const b = new Blob([s], {
+          type: "application/json"
+        }),
+        a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 1500);
+      setMsg("Archivo descargado: " + name + ".");
+    } catch (e) {
+      setMsg("No pude guardar el archivo. Usa Copiar o Ver texto.");
+    }
+  };
+  const openFile = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const s = String(r.result || "");
+      setTxt(s);
+      setMode("importa");
+      setPending(null);
+      setMsg("");
+      checkText(s);
+    };
+    r.onerror = () => setMsg("No pude leer el archivo.");
+    r.readAsText(f);
+    e.target.value = "";
   };
   const restore = () => {
     if (!pending) return;
@@ -2260,10 +2325,15 @@ function Backup() {
     className: "ttl"
   }, "Copia de seguridad"), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
-  }, "Tus datos solo est\xE1n en este m\xF3vil. Haz una copia antes de desinstalar la app o de cambiar de tel\xE9fono."), /*#__PURE__*/React.createElement("div", {
+  }, "Tus datos solo est\xE1n en este m\xF3vil. Haz una copia antes de desinstalar la app o de cambiar de tel\xE9fono."), /*#__PURE__*/React.createElement("button", {
+    className: "btn w-full mt-3",
+    onClick: saveFile
+  }, "Guardar archivo .json"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-1"
+  }, "Se guarda en la carpeta Documentos del m\xF3vil. Tambi\xE9n sirve para copiarlo a otro tel\xE9fono."), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 mt-3"
   }, /*#__PURE__*/React.createElement("button", {
-    className: "btn",
+    className: "btn2",
     style: {
       flex: 1
     },
@@ -2279,15 +2349,34 @@ function Backup() {
       setPending(null);
       setMsg("");
     }
-  }, "Ver texto")), /*#__PURE__*/React.createElement("button", {
-    className: "btn2 w-full mt-2",
+  }, "Ver texto")), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mt-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      flex: 1
+    },
+    onClick: () => fileRef.current && fileRef.current.click()
+  }, "Abrir archivo .json"), /*#__PURE__*/React.createElement("button", {
+    className: "btn2",
+    style: {
+      flex: 1
+    },
     onClick: () => {
       setTxt("");
       setMode(mode === "importa" ? null : "importa");
       setPending(null);
       setMsg("");
     }
-  }, "Restaurar una copia"), mode === "exporto" && /*#__PURE__*/React.createElement("textarea", {
+  }, "Pegar una copia")), /*#__PURE__*/React.createElement("input", {
+    ref: fileRef,
+    type: "file",
+    accept: "*/*",
+    style: {
+      display: "none"
+    },
+    onChange: openFile
+  }), mode === "exporto" && /*#__PURE__*/React.createElement("textarea", {
     readOnly: true,
     value: txt,
     className: "mt-3",
