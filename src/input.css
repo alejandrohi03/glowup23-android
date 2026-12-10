@@ -49,6 +49,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ochre);outline-offs
 .set{display:flex;align-items:center;gap:8px;padding:2px 0}
 .setin{width:58px;text-align:center;padding:5px 0;font-size:15px}
 .set .check{margin-left:auto}
+.chip{background:none;border:1px solid var(--line2);color:var(--bone);padding:7px 11px;font-size:13px;border-radius:0}
+.chip[data-on="1"]{background:var(--ochre);border-color:var(--ochre);color:#1A1510;font-weight:600}
+.mealhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 0 2px;border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;max-width:20rem;width:calc(100% - 32px);text-align:center;font-size:13px;padding:9px 12px;background:var(--panel2);border:1px solid var(--line2);color:var(--bone)}
 .tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--ink);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabbar>div{max-width:28rem;margin:0 auto;display:flex}

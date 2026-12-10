@@ -1655,6 +1655,10 @@ function Nutrition({
     f: ""
   });
   const [q, setQ] = useState("");
+  const [mi, setMi] = useState(() => {
+    const h = new Date().getHours();
+    return h < 11 ? 0 : h < 16 ? 1 : h < 20 ? 2 : 3;
+  });
   const [mn, setMn] = useState("");
   const [msg, setMsg] = useState("");
   const [favs, setFavs] = useLS("gu_favs", []);
@@ -1668,11 +1672,32 @@ function Nutrition({
         k: f.k,
         p: f.p,
         c: f.c,
-        f: f.f
+        f: f.f,
+        m: mi
       }]
     });
-    setMsg("Añadido: " + f.n);
+    setMsg("Añadido a " + MEALS[mi][0].toLowerCase() + ": " + f.n);
   };
+  const groups = MEALS.map((m, i) => ({
+    i,
+    name: m[0],
+    items: [],
+    k: 0,
+    p: 0
+  }));
+  const orphans = {
+    i: 4,
+    name: "Sin asignar",
+    items: [],
+    k: 0,
+    p: 0
+  };
+  day.food.forEach(f => {
+    const g = f.m >= 0 && f.m < 4 ? groups[f.m] : orphans;
+    g.items.push(f);
+    g.k += f.k;
+    g.p += f.p;
+  });
   const toggle = n => setFavs(x => x.indexOf(n) >= 0 ? x.filter(y => y !== n) : [...x, n]);
   const terms = fold(q).trim().split(/\s+/).filter(Boolean);
   const hits = terms.length ? all.filter(f => {
@@ -1739,12 +1764,23 @@ function Nutrition({
     color: C.bone
   }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "ttl"
-  }, "Buscar alimento"), /*#__PURE__*/React.createElement("input", {
+  }, "Buscar alimento"), /*#__PURE__*/React.createElement("div", {
+    className: "small mute mt-2 mb-1"
+  }, "A\xF1adir a"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mb-2",
+    style: {
+      flexWrap: "wrap"
+    }
+  }, MEALS.map((m, i) => /*#__PURE__*/React.createElement("button", {
+    key: i,
+    className: "chip",
+    "data-on": mi === i ? 1 : 0,
+    onClick: () => setMi(i)
+  }, m[0]))), /*#__PURE__*/React.createElement("input", {
     type: "search",
     placeholder: "Pollo, arroz, huevo\u2026",
     value: q,
-    onChange: e => setQ(e.target.value),
-    className: "mt-1"
+    onChange: e => setQ(e.target.value)
   }), terms.length > 0 ? /*#__PURE__*/React.createElement("div", {
     className: "mt-2"
   }, hits.length ? hits.map(row) : /*#__PURE__*/React.createElement("div", {
@@ -1871,24 +1907,46 @@ function Nutrition({
   }, "A\xF1adir y guardar"), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
   }, "Se guarda en tu lista para buscarlo otro d\xEDa.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "ttl mb-1"
-  }, "Registro de hoy"), day.food.length === 0 && /*#__PURE__*/React.createElement("div", {
-    className: "small mute py-2"
-  }, "A\xFAn no has registrado nada."), day.food.map((f, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    className: "row"
+    className: "ttl"
+  }, "Registro de hoy"), [...groups, orphans].filter(g => g.i < 4 || g.items.length > 0).map(g => /*#__PURE__*/React.createElement("div", {
+    key: g.i
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "mealhead"
   }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      flex: 1
-    }
-  }, f.n), /*#__PURE__*/React.createElement("span", {
+    className: "ttl"
+  }, g.name), /*#__PURE__*/React.createElement("span", {
     className: "small mute num"
-  }, f.k, " kcal \xB7 ", f.p, " g"), /*#__PURE__*/React.createElement("button", {
-    className: "btn-ghost",
+  }, Math.round(g.k), " kcal \xB7 ", Math.round(g.p), " g")), g.items.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "small mute",
+    style: {
+      padding: "2px 0"
+    }
+  }, "Nada registrado.") : g.items.map(f => {
+    const j = day.food.indexOf(f);
+    return /*#__PURE__*/React.createElement("div", {
+      key: j,
+      className: "row"
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        flex: 1
+      }
+    }, f.n), /*#__PURE__*/React.createElement("span", {
+      className: "small mute num"
+    }, f.k, " kcal \xB7 ", f.p, " g"), /*#__PURE__*/React.createElement("button", {
+      className: "btn-ghost",
+      onClick: () => setDay({
+        food: day.food.filter((_, x) => x !== j)
+      })
+    }, "Quitar"));
+  }), g.i === 4 && /*#__PURE__*/React.createElement("button", {
+    className: "link",
     onClick: () => setDay({
-      food: day.food.filter((_, j) => j !== i)
+      food: day.food.map(f => f.m >= 0 && f.m < 4 ? f : {
+        ...f,
+        m: mi
+      })
     })
-  }, "Quitar")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, "Pasar a ", MEALS[mi][0].toLowerCase())))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "ttl"
   }, "Comidas de siempre"), /*#__PURE__*/React.createElement("div", {
     className: "small mute mt-1"
@@ -1911,9 +1969,12 @@ function Nutrition({
     },
     onClick: () => {
       setDay({
-        food: [...day.food, ...m.items]
+        food: [...day.food, ...m.items.map(x => ({
+          ...x,
+          m: mi
+        }))]
       });
-      setMsg("Añadida la comida: " + m.n);
+      setMsg("Añadida a " + MEALS[mi][0].toLowerCase() + ": " + m.n);
     }
   }, "A\xF1adir"), /*#__PURE__*/React.createElement("button", {
     className: "star",

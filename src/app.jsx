@@ -445,13 +445,17 @@ function Nutrition({day,setDay,T,profile,plan}){
   const tot=day.food.reduce((a,f)=>({k:a.k+f.k,p:a.p+f.p,c:a.c+f.c,f:a.f+f.f}),{k:0,p:0,c:0,f:0});
   const [cf,setCf]=useState({n:"",k:"",p:"",c:"",f:""});
   const [q,setQ]=useState("");
+  const [mi,setMi]=useState(()=>{const h=new Date().getHours();return h<11?0:h<16?1:h<20?2:3});
   const [mn,setMn]=useState("");
   const [msg,setMsg]=useState("");
   const [favs,setFavs]=useLS("gu_favs",[]);
   const [meals,setMeals]=useLS("gu_meals",[]);
   const [extra,setExtra]=useLS("gu_foods",[]);
   const all=[...FOODS,...extra];
-  const add=f=>{setDay({food:[...day.food,{n:f.n,k:f.k,p:f.p,c:f.c,f:f.f}]});setMsg("Añadido: "+f.n)};
+  const add=f=>{setDay({food:[...day.food,{n:f.n,k:f.k,p:f.p,c:f.c,f:f.f,m:mi}]});setMsg("Añadido a "+MEALS[mi][0].toLowerCase()+": "+f.n)};
+  const groups=MEALS.map((m,i)=>({i,name:m[0],items:[],k:0,p:0}));
+  const orphans={i:4,name:"Sin asignar",items:[],k:0,p:0};
+  day.food.forEach(f=>{const g=(f.m>=0&&f.m<4)?groups[f.m]:orphans;g.items.push(f);g.k+=f.k;g.p+=f.p});
   const toggle=n=>setFavs(x=>x.indexOf(n)>=0?x.filter(y=>y!==n):[...x,n]);
   const terms=fold(q).trim().split(/\s+/).filter(Boolean);
   const hits=terms.length?all.filter(f=>{const s=fold(f.n);return terms.every(t=>s.indexOf(t)>=0)}).slice(0,8):[];
@@ -471,7 +475,9 @@ function Nutrition({day,setDay,T,profile,plan}){
     </div>
     <div>
       <div className="ttl">Buscar alimento</div>
-      <input type="search" placeholder="Pollo, arroz, huevo…" value={q} onChange={e=>setQ(e.target.value)} className="mt-1"/>
+      <div className="small mute mt-2 mb-1">Añadir a</div>
+      <div className="flex gap-2 mb-2" style={{flexWrap:"wrap"}}>{MEALS.map((m,i)=><button key={i} className="chip" data-on={mi===i?1:0} onClick={()=>setMi(i)}>{m[0]}</button>)}</div>
+      <input type="search" placeholder="Pollo, arroz, huevo…" value={q} onChange={e=>setQ(e.target.value)}/>
       {terms.length>0?<div className="mt-2">{hits.length?hits.map(row):<div className="small mute mt-3">Ningún alimento coincide. Prueba otra palabra o añádelo en «Alimento propio».</div>}</div>
       :<div className="mt-3">
         <div className="small mute mb-1">{fav.length>0?"Favoritos":"Sugerencias"}</div>
@@ -499,16 +505,22 @@ function Nutrition({day,setDay,T,profile,plan}){
       <div className="small mute mt-1">Se guarda en tu lista para buscarlo otro día.</div>
     </div>
     <div>
-      <div className="ttl mb-1">Registro de hoy</div>
-      {day.food.length===0&&<div className="small mute py-2">Aún no has registrado nada.</div>}
-      {day.food.map((f,i)=><div key={i} className="row"><span style={{flex:1}}>{f.n}</span><span className="small mute num">{f.k} kcal · {f.p} g</span><button className="btn-ghost" onClick={()=>setDay({food:day.food.filter((_,j)=>j!==i)})}>Quitar</button></div>)}
+      <div className="ttl">Registro de hoy</div>
+      {[...groups,orphans].filter(g=>g.i<4||g.items.length>0).map(g=><div key={g.i}>
+        <div className="mealhead"><span className="ttl">{g.name}</span><span className="small mute num">{Math.round(g.k)} kcal · {Math.round(g.p)} g</span></div>
+        {g.items.length===0?<div className="small mute" style={{padding:"2px 0"}}>Nada registrado.</div>
+          :g.items.map(f=>{const j=day.food.indexOf(f);return <div key={j} className="row">
+            <span style={{flex:1}}>{f.n}</span><span className="small mute num">{f.k} kcal · {f.p} g</span>
+            <button className="btn-ghost" onClick={()=>setDay({food:day.food.filter((_,x)=>x!==j)})}>Quitar</button></div>})}
+        {g.i===4&&<button className="link" onClick={()=>setDay({food:day.food.map(f=>f.m>=0&&f.m<4?f:{...f,m:mi})})}>Pasar a {MEALS[mi][0].toLowerCase()}</button>}
+      </div>)}
     </div>
     <div>
       <div className="ttl">Comidas de siempre</div>
       <div className="small mute mt-1">Guarda lo que comes a menudo y añádelo con un toque.</div>
       {meals.length>0&&<div className="mt-2">{meals.map((m,i)=><div key={i} className="row">
         <div style={{flex:1}}><div>{m.n}</div><div className="small mute num">{m.items.length} {m.items.length===1?"alimento":"alimentos"} · {m.items.reduce((a,x)=>a+x.k,0)} kcal · {m.items.reduce((a,x)=>a+x.p,0)} g de proteína</div></div>
-        <button className="btn2" style={{minHeight:38,padding:"6px 12px"}} onClick={()=>{setDay({food:[...day.food,...m.items]});setMsg("Añadida la comida: "+m.n)}}>Añadir</button>
+        <button className="btn2" style={{minHeight:38,padding:"6px 12px"}} onClick={()=>{setDay({food:[...day.food,...m.items.map(x=>({...x,m:mi}))]});setMsg("Añadida a "+MEALS[mi][0].toLowerCase()+": "+m.n)}}>Añadir</button>
         <button className="star" aria-label={"Borrar la comida "+m.n} onClick={()=>setMeals(meals.filter((_,j)=>j!==i))}>×</button>
       </div>)}</div>}
       <div className="flex gap-2 mt-3"><input placeholder="Nombre de la comida" value={mn} onChange={e=>setMn(e.target.value)}/><button className="btn2" disabled={!mn.trim()||!day.food.length} onClick={saveMeal}>Guardar</button></div>
